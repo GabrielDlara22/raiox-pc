@@ -377,7 +377,8 @@ $volumes = @(foreach ($v in Get-Volume | Where-Object { $_.DriveLetter -and $_.D
 # =================================================================== rede e wi-fi
 Write-Etapa 'Rede e Wi-Fi'
 $adaptadores = @(foreach ($a in Get-NetAdapter -Physical | Sort-Object Status -Descending) {
-    $cfg = Get-NetIPConfiguration -InterfaceIndex $a.ifIndex
+    # Placas sem pilha IP (comum em máquinas virtuais) fazem o Get-NetIPConfiguration lançar erro
+    $cfg = try { Get-NetIPConfiguration -InterfaceIndex $a.ifIndex -ErrorAction Stop } catch { $null }
     [ordered]@{
         nome       = $a.Name
         descricao  = Get-Texto $a.InterfaceDescription
