@@ -18,7 +18,8 @@ function Get-BibliotecasHtml {
 
     $manifesto = Join-Path $Raiz 'vendor\manifest.json'
     if (-not (Test-Path $manifesto)) { throw "vendor\manifest.json não encontrado. Rode tools\Atualizar-Bibliotecas.ps1." }
-    $libs = @([System.IO.File]::ReadAllText($manifesto) | ConvertFrom-Json)
+    # O ForEach-Object desembrulha a lista: no PowerShell 5.1 o ConvertFrom-Json entrega o array como um item só
+    $libs = @(([System.IO.File]::ReadAllText($manifesto) | ConvertFrom-Json) | ForEach-Object { $_ })
 
     $integros = $true
     $conteudo = @{}

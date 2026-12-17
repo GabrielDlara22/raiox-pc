@@ -52,8 +52,8 @@ Describe 'Templates' {
 
 Describe 'Bibliotecas (vendor)' {
     It 'todas as bibliotecas do manifest batem com o SHA-256 publicado' {
-        $libs = Get-Content (Join-Path $Raiz 'vendor\manifest.json') -Raw | ConvertFrom-Json
-        $libs.Count | Should -BeGreaterThan 0
+        $libs = @((Get-Content (Join-Path $Raiz 'vendor\manifest.json') -Raw | ConvertFrom-Json) | ForEach-Object { $_ })
+        $libs.Count | Should -BeGreaterThan 1
         foreach ($l in $libs) {
             $arq = Join-Path $Raiz $l.local
             $arq | Should -Exist
