@@ -1,0 +1,7 @@
+# Bibliotecas verificadas por SHA-256: o Git não pode mexer em nenhum byte (nem em quebra de linha)
+vendor/** -text -diff
+
+# Scripts e páginas com quebra de linha do Windows
+*.ps1  text eol=crlf
+*.psd1 text eol=crlf
+*.html text eol=crlf

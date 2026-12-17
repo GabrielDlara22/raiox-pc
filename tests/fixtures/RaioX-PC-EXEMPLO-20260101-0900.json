@@ -1,0 +1,22 @@
+{
+  "meta": { "computador": "PC-EXEMPLO", "data": "01/01/2026 às 09:00", "versao": "3.1.0", "admin": false, "aoVivo": false },
+  "saude": {
+    "nota": 75, "veredito": "Precisa de atenção", "criticos": 0, "avisos": 5,
+    "checks": [
+      { "Secao": "Armazenamento", "Item": "Espaço em C:", "Valor": "12% livre </script><script>alert(1)</script>", "Status": "aviso", "Dica": "Libere espaço." },
+      { "Secao": "Segurança", "Item": "Firewall do Windows", "Valor": "Ligado em todos os perfis", "Status": "ok", "Dica": "" }
+    ]
+  },
+  "sistema": { "nome": "Microsoft Windows 11 Pro", "versao": "24H2", "build": "26100.1000", "ligadoHa": "2 dias" },
+  "placa": { "fabricante": "Fabricante Exemplo", "modelo": "Modelo X1", "serie": "SN-FICTICIO-0001" },
+  "cpu": { "nome": "Processador Exemplo 8 núcleos", "nucleos": 8, "threads": 16 },
+  "memoria": { "instalada": 17179869184, "tipo": "DDR4", "slotsTotal": 2, "slotsUsados": 1 },
+  "discos": [ { "tamanho": 512110190592, "tipo": "SSD", "barramento": "NVMe" } ],
+  "volumes": [ { "letra": "C:", "tamanho": 500000000000, "livre": 60000000000 } ],
+  "bateria": { "saude": 82, "ciclos": 140 },
+  "estabilidade": { "indices": [ { "data": "31/12/2025", "indice": 8.2 }, { "data": "01/01/2026", "indice": 7.5 } ], "travas": [] },
+  "drivers": [
+    { "dispositivo": "Placa Wi-Fi Exemplo", "fornecedor": "Exemplo Corp", "idade": 4.1 },
+    { "dispositivo": "Driver genérico", "fornecedor": "Microsoft", "idade": 9 }
+  ]
+}

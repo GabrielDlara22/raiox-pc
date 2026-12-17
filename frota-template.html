@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<!--__CSP__-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Raio-X: painel da frota</title>
+<!--__BIBLIOTECAS__-->
+<style>
+  :root, [data-bs-theme=dark] {
+    --rx-bg: #0a0e14; --rx-card: #121923; --rx-card2: #172030; --rx-borda: #1f2a3a; --rx-txt: #e6edf3; --rx-sub: #8b98a9;
+    --rx-acento: #22d3ee; --rx-acento2: #818cf8; --rx-ok: #22c55e; --rx-aviso: #f59e0b; --rx-critico: #ef4444;
+    --bs-body-bg: var(--rx-bg); --bs-body-color: var(--rx-txt); --bs-border-color: var(--rx-borda);
+  }
+  [data-bs-theme=light] {
+    --rx-bg: #f3f6fa; --rx-card: #fff; --rx-card2: #f6f8fb; --rx-borda: #e1e7ef; --rx-txt: #0f172a; --rx-sub: #5b6779;
+    --rx-acento: #0891b2; --rx-acento2: #6366f1; --rx-ok: #16a34a; --rx-aviso: #d97706; --rx-critico: #dc2626;
+  }
+  body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; background: var(--rx-bg); color: var(--rx-txt); }
+  .mono { font-family: "Cascadia Mono", "Cascadia Code", Consolas, monospace; font-size: .9em; }
+  .topo { display: flex; align-items: center; gap: 16px; padding: 22px 30px; border-bottom: 1px solid var(--rx-borda); flex-wrap: wrap; }
+  .logo { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; font-size: 21px; color: #001018;
+          background: linear-gradient(135deg, var(--rx-acento), var(--rx-acento2)); }
+  .topo h1 { font-size: 21px; font-weight: 800; margin: 0; letter-spacing: -.02em; }
+  .topo .meta { color: var(--rx-sub); font-size: 12.5px; }
+  .conteudo { padding: 24px 30px 60px; max-width: 1600px; margin: 0 auto; }
+  .rx-card { background: var(--rx-card); border: 1px solid var(--rx-borda); border-radius: 14px; padding: 18px 20px; height: 100%; }
+  .rx-card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--rx-sub); font-weight: 600; margin: 0 0 14px; display: flex; gap: 8px; align-items: center; }
+  .rx-card h3 i { color: var(--rx-acento); }
+  .kpi { background: var(--rx-card); border: 1px solid var(--rx-borda); border-radius: 14px; padding: 16px 18px; height: 100%; }
+  .kpi .rot { color: var(--rx-sub); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; }
+  .kpi .num { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+  .kpi .det { color: var(--rx-sub); font-size: 12.5px; }
+  .chart-box { position: relative; height: 230px; }
+  .table { --bs-table-bg: transparent; font-size: 13.5px; }
+  .table thead th { color: var(--rx-sub); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; cursor: pointer; white-space: nowrap; user-select: none; }
+  .table thead th:hover { color: var(--rx-txt); }
+  .table thead th.ord::after { content: " ▾"; } .table thead th.ord.asc::after { content: " ▴"; }
+  tr.pc { cursor: pointer; }
+  tr.det td { background: var(--rx-card2) !important; }
+  .nota { display: inline-grid; place-items: center; width: 44px; height: 30px; border-radius: 8px; font-weight: 800; color: #fff; }
+  .mini { height: 6px; border-radius: 3px; background: var(--rx-card2); overflow: hidden; min-width: 60px; }
+  .mini > div { height: 100%; }
+  .prob { font-size: 13px; padding: 4px 0; } .prob i { margin-right: 6px; }
+  .vazio { color: var(--rx-sub); opacity: .6; }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="logo"><i class="bi bi-pc-display-horizontal"></i></div>
+  <div class="me-auto"><h1>Painel da frota</h1><div class="meta" id="meta"></div></div>
+  <input class="form-control form-control-sm" style="width:280px" id="busca" placeholder="Buscar computador, modelo, processador..." autocomplete="off">
+  <button class="btn btn-sm btn-outline-secondary" id="bCsv"><i class="bi bi-filetype-csv"></i> Exportar CSV</button>
+  <button class="btn btn-sm btn-outline-secondary" id="bTema"><i class="bi bi-circle-half"></i></button>
+</header>
+<main class="conteudo">
+  <div class="row g-3 mb-3" id="kpis"></div>
+  <div class="row g-3 mb-3">
+    <div class="col-xl-3 col-md-6"><div class="rx-card"><h3><i class="bi bi-heart-pulse"></i>Notas de saúde</h3><div class="chart-box"><canvas id="gNotas"></canvas></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="rx-card"><h3><i class="bi bi-windows"></i>Versões do Windows</h3><div class="chart-box"><canvas id="gWin"></canvas></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="rx-card"><h3><i class="bi bi-memory"></i>Memória RAM</h3><div class="chart-box"><canvas id="gRam"></canvas></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="rx-card"><h3><i class="bi bi-laptop"></i>Modelos</h3><div class="chart-box"><canvas id="gModelos"></canvas></div></div></div>
+  </div>
+  <div class="rx-card">
+    <h3><i class="bi bi-list-ul"></i>Computadores <span class="ms-auto small text-lowercase" id="qtd"></span></h3>
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+      <thead><tr id="cab"></tr></thead><tbody id="linhas"></tbody>
+    </table></div>
+    <p class="small text-body-secondary mt-2 mb-0">Clique numa linha para ver os problemas. O nome do computador abre o relatório completo.</p>
+  </div>
+</main>
+<script id="dados" type="application/json">/*__DADOS__*/</script>
+<script>
+'use strict';
+const D = JSON.parse(document.getElementById('dados').textContent);
+const arr = v => v == null ? [] : (Array.isArray(v) ? v : [v]);
+const M = arr(D.maquinas);
+const q = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc = v => (v === null || v === undefined || v === '') ? '<span class="vazio">—</span>'
+  : String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const gb = b => b ? Math.round(b / 1073741824) + ' GB' : null;
+const corNota = n => n >= 85 ? '--rx-ok' : n >= 60 ? '--rx-aviso' : '--rx-critico';
+const mini = (pct, cor) => pct == null ? '<span class="vazio">—</span>' : `<div class="d-flex align-items-center gap-2"><span class="mono small" style="width:42px">${Math.round(pct)}%</span><div class="mini flex-grow-1"><div style="width:${pct}%;background:var(${cor})"></div></div></div>`;
+
+const COLS = [
+  { k: 'computador', t: 'Computador', f: m => m.relatorio ? `<a href="${esc(m.relatorio)}" target="_blank" class="fw-bold link-info">${esc(m.computador)}</a>` : `<b>${esc(m.computador)}</b>`, csv: m => m.computador },
+  { k: 'nota', t: 'Nota', f: m => `<span class="nota" style="background:var(${corNota(m.nota)})">${m.nota}</span>`, csv: m => m.nota },
+  { k: 'problemas', t: 'Problemas', v: m => m.criticos * 100 + m.avisos, f: m => `${m.criticos ? `<span class="badge text-bg-danger">${m.criticos} crítico(s)</span> ` : ''}${m.avisos ? `<span class="badge text-bg-warning">${m.avisos} aviso(s)</span>` : ''}${!m.criticos && !m.avisos ? '<span class="badge text-bg-success">nenhum</span>' : ''}`, csv: m => `${m.criticos} críticos, ${m.avisos} avisos` },
+  { k: 'modelo', t: 'Modelo', f: m => `<div class="small">${esc(m.fabricante)}</div><div class="fw-medium">${esc(m.modelo)}</div>`, csv: m => `${m.fabricante || ''} ${m.modelo || ''}`.trim() },
+  { k: 'cpu', t: 'Processador', f: m => `<div class="small">${esc(m.cpu)}</div><div class="small text-body-secondary">${m.nucleos || '?'}C / ${m.threads || '?'}T</div>`, csv: m => m.cpu },
+  { k: 'ram', t: 'RAM', f: m => `<span class="fw-medium">${esc(gb(m.ram))}</span> <span class="small text-body-secondary">${esc(m.ramTipo)}</span>${m.slotsLivres ? `<div class="small text-body-secondary">${m.slotsLivres} slot livre</div>` : ''}`, csv: m => gb(m.ram) },
+  { k: 'discoLivre', t: 'Disco livre', f: m => mini(m.discoLivre, m.discoLivre < 8 ? '--rx-critico' : m.discoLivre < 15 ? '--rx-aviso' : '--rx-ok'), csv: m => m.discoLivre },
+  { k: 'bateria', t: 'Bateria', f: m => mini(m.bateria, m.bateria < 50 ? '--rx-critico' : m.bateria < 70 ? '--rx-aviso' : '--rx-ok'), csv: m => m.bateria },
+  { k: 'estabilidade', t: 'Estabilidade', f: m => m.estabilidade == null ? esc(null) : `<span class="mono" style="color:var(${m.estabilidade >= 7 ? '--rx-ok' : m.estabilidade >= 4 ? '--rx-aviso' : '--rx-critico'})">${m.estabilidade.toFixed(1).replace('.', ',')}</span>`, csv: m => m.estabilidade },
+  { k: 'windows', t: 'Windows', f: m => `<div class="small">${esc(m.windows)}</div><div class="small text-body-secondary mono">${esc(m.build)}</div>`, csv: m => `${m.windows} (${m.build})` },
+  { k: 'driversAntigos', t: 'Drivers antigos', f: m => m.driversAntigos ? `<span class="badge text-bg-warning">${m.driversAntigos}</span>` : '<span class="badge text-bg-secondary">0</span>', csv: m => m.driversAntigos },
+  { k: 'data', t: 'Relatório', v: m => { const [d, h] = String(m.data).split(' às '); const [dd, mm, aa] = (d || '').split('/'); return `${aa}${mm}${dd}${h}`; }, f: m => `<span class="small">${esc(m.data)}</span>`, csv: m => m.data },
+];
+
+let ordem = { k: 'nota', asc: true }, aberto = {};
+function valor(c, m) { return c.v ? c.v(m) : m[c.k]; }
+function desenharTabela() {
+  const t = q('#busca').value.toLowerCase().trim();
+  const lista = M.filter(m => !t || [m.computador, m.modelo, m.fabricante, m.cpu, m.windows, m.serie].join(' ').toLowerCase().includes(t));
+  const c = COLS.find(x => x.k === ordem.k);
+  lista.sort((a, b) => { const va = valor(c, a), vb = valor(c, b); const r = va == null ? 1 : vb == null ? -1 : (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'pt-BR')); return ordem.asc ? r : -r; });
+  q('#cab').innerHTML = COLS.map(x => `<th data-k="${x.k}" class="${x.k === ordem.k ? 'ord' + (ordem.asc ? ' asc' : '') : ''}">${x.t}</th>`).join('');
+  q('#linhas').innerHTML = lista.map(m => `<tr class="pc" data-pc="${esc(m.computador)}">${COLS.map(x => `<td>${x.f(m)}</td>`).join('')}</tr>` +
+    (aberto[m.computador] ? `<tr class="det"><td colspan="${COLS.length}">${arr(m.problemas).length ? arr(m.problemas).map(p => `<div class="prob"><i class="bi bi-${p.status === 'critico' ? 'x-octagon-fill' : 'exclamation-triangle-fill'}" style="color:var(${p.status === 'critico' ? '--rx-critico' : '--rx-aviso'})"></i>${esc(p.texto)}</div>`).join('') : '<div class="prob">Nenhum problema encontrado.</div>'}
+      <div class="small text-body-secondary mt-2">Série: <span class="mono">${esc(m.serie)}</span> · Disco: ${esc(gb(m.disco))} ${esc(m.discoTipo)} · Ligado há ${esc(m.ligadoHa)}${m.ciclos != null ? ` · ${m.ciclos} ciclos de bateria` : ''}</div></td></tr>` : '')).join('');
+  q('#qtd').textContent = `${lista.length} de ${M.length}`;
+}
+q('#cab').addEventListener('click', e => { const th = e.target.closest('th'); if (!th) return; ordem = { k: th.dataset.k, asc: ordem.k === th.dataset.k ? !ordem.asc : th.dataset.k !== 'nota' ? false : true }; desenharTabela(); });
+q('#linhas').addEventListener('click', e => { if (e.target.closest('a')) return; const tr = e.target.closest('tr.pc'); if (!tr) return; aberto[tr.dataset.pc] = !aberto[tr.dataset.pc]; desenharTabela(); });
+q('#busca').addEventListener('input', desenharTabela);
+
+function kpis() {
+  const media = M.length ? Math.round(M.reduce((s, m) => s + m.nota, 0) / M.length) : 0;
+  const k = (rot, num, det, cor) => `<div class="col-xl-2 col-md-4 col-6"><div class="kpi"><div class="rot">${rot}</div><div class="num" ${cor ? `style="color:var(${cor})"` : ''}>${num}</div><div class="det">${det}</div></div></div>`;
+  const manut = M.filter(m => m.nota < 60).length, crit = M.filter(m => m.criticos > 0).length;
+  const disco = M.filter(m => m.discoLivre != null && m.discoLivre < 15).length, bat = M.filter(m => m.bateria != null && m.bateria < 70).length;
+  q('#kpis').innerHTML = k('Computadores', M.length, 'com relatório', '') + k('Nota média', media, 'de 100', corNota(media)) +
+    k('Manutenção', manut, 'nota abaixo de 60', manut ? '--rx-critico' : '--rx-ok') + k('Com crítico', crit, 'pelo menos 1 problema crítico', crit ? '--rx-critico' : '--rx-ok') +
+    k('Disco quase cheio', disco, 'menos de 15% livre', disco ? '--rx-aviso' : '--rx-ok') + k('Bateria fraca', bat, 'abaixo de 70% de saúde', bat ? '--rx-aviso' : '--rx-ok');
+}
+
+let graficos = [];
+function contar(lista) { const c = {}; lista.forEach(v => c[v] = (c[v] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1]); }
+function desenharGraficos() {
+  graficos.forEach(g => g.destroy()); graficos = [];
+  if (!window.Chart) { document.querySelectorAll('.chart-box').forEach(b => b.innerHTML = '<p class="small text-body-secondary">Gráficos indisponíveis sem internet.</p>'); return; }
+  Chart.defaults.color = css('--rx-sub'); Chart.defaults.borderColor = css('--rx-borda'); Chart.defaults.font.family = 'Segoe UI, system-ui, sans-serif';
+  const paleta = [css('--rx-acento'), css('--rx-acento2'), css('--rx-ok'), css('--rx-aviso'), css('--rx-critico'), '#f472b6', '#a3e635', '#38bdf8'];
+  const faixas = [['0 a 59', M.filter(m => m.nota < 60).length, css('--rx-critico')], ['60 a 84', M.filter(m => m.nota >= 60 && m.nota < 85).length, css('--rx-aviso')], ['85 a 100', M.filter(m => m.nota >= 85).length, css('--rx-ok')]];
+  const barras = (id, pares, cores, horizontal) => graficos.push(new Chart(q('#' + id), { type: 'bar',
+    data: { labels: pares.map(p => p[0]), datasets: [{ data: pares.map(p => p[1]), backgroundColor: cores || css('--rx-acento'), borderRadius: 6 }] },
+    options: { indexAxis: horizontal ? 'y' : 'x', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { [horizontal ? 'x' : 'y']: { beginAtZero: true, ticks: { precision: 0 } } } } }));
+  barras('gNotas', faixas, faixas.map(f => f[2]));
+  const win = contar(M.map(m => m.windows || '?'));
+  graficos.push(new Chart(q('#gWin'), { type: 'doughnut', data: { labels: win.map(w => w[0]), datasets: [{ data: win.map(w => w[1]), backgroundColor: paleta, borderWidth: 0 }] },
+    options: { maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } } }));
+  barras('gRam', contar(M.map(m => gb(m.ram) || '?')).sort((a, b) => parseInt(a[0]) - parseInt(b[0])));
+  barras('gModelos', contar(M.map(m => m.modelo || '?')).slice(0, 8), paleta, true);
+}
+
+q('#bCsv').onclick = () => {
+  const linhas = [COLS.map(c => c.t).join(';')].concat(M.map(m => COLS.map(c => { const v = c.csv(m); return v == null ? '' : `"${String(v).replace(/"/g, '""')}"`; }).join(';')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.join('\r\n')], { type: 'text/csv' }));
+  a.download = 'frota-raiox.csv'; a.click(); URL.revokeObjectURL(a.href);
+};
+const temaSalvo = localStorage.getItem('raiox-tema'); if (temaSalvo) document.documentElement.dataset.bsTheme = temaSalvo;
+q('#bTema').onclick = () => { const n = document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.bsTheme = n; localStorage.setItem('raiox-tema', n); desenharGraficos(); desenharTabela(); };
+
+q('#meta').textContent = `${M.length} computador(es) · gerado em ${D.gerado}`;
+kpis(); desenharGraficos(); desenharTabela();
+</script>
+</body>
+</html>

@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<!--__CSP__-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Raio-X do PC</title>
+<!--__BIBLIOTECAS__-->
+<style>
+  :root, [data-bs-theme=dark] {
+    --rx-bg: #0a0e14; --rx-side: #0f141c; --rx-card: #121923; --rx-card2: #172030; --rx-borda: #1f2a3a;
+    --rx-txt: #e6edf3; --rx-sub: #8b98a9; --rx-acento: #22d3ee; --rx-acento2: #818cf8;
+    --rx-ok: #22c55e; --rx-aviso: #f59e0b; --rx-critico: #ef4444; --rx-info: #64748b;
+    --bs-body-bg: var(--rx-bg); --bs-body-color: var(--rx-txt); --bs-border-color: var(--rx-borda);
+  }
+  [data-bs-theme=light] {
+    --rx-bg: #f3f6fa; --rx-side: #ffffff; --rx-card: #ffffff; --rx-card2: #f6f8fb; --rx-borda: #e1e7ef;
+    --rx-txt: #0f172a; --rx-sub: #5b6779; --rx-acento: #0891b2; --rx-acento2: #6366f1;
+    --rx-ok: #16a34a; --rx-aviso: #d97706; --rx-critico: #dc2626; --rx-info: #64748b;
+  }
+  body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; background: var(--rx-bg); color: var(--rx-txt); }
+  .mono { font-family: "Cascadia Mono", "Cascadia Code", Consolas, monospace; font-size: .92em; }
+
+  /* layout */
+  .sidebar { width: 248px; flex: 0 0 248px; background: var(--rx-side); border-right: 1px solid var(--rx-borda);
+             height: 100vh; position: sticky; top: 0; display: flex; flex-direction: column; }
+  .marca { padding: 22px 22px 18px; display: flex; gap: 12px; align-items: center; }
+  .marca .logo { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; color: #001018;
+                 background: linear-gradient(135deg, var(--rx-acento), var(--rx-acento2)); box-shadow: 0 0 24px color-mix(in srgb, var(--rx-acento) 40%, transparent); }
+  .marca b { display: block; font-weight: 800; letter-spacing: -.02em; }
+  .marca small { color: var(--rx-sub); font-size: 12px; }
+  .nav-rx { padding: 6px 12px; overflow-y: auto; flex: 1; }
+  .nav-rx button { all: unset; box-sizing: border-box; width: 100%; display: flex; gap: 12px; align-items: center; cursor: pointer;
+                   padding: 9px 12px; margin-bottom: 2px; border-radius: 8px; color: var(--rx-sub); font-weight: 500; font-size: 14px; transition: .15s; }
+  .nav-rx button i { font-size: 17px; width: 20px; text-align: center; }
+  .nav-rx button:hover { background: var(--rx-card2); color: var(--rx-txt); }
+  .nav-rx button.active { background: color-mix(in srgb, var(--rx-acento) 14%, transparent); color: var(--rx-acento); }
+  .nav-rx .qtd { margin-left: auto; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--rx-card2); }
+  .rodape-side { padding: 14px 22px; font-size: 11.5px; color: var(--rx-sub); border-top: 1px solid var(--rx-borda); }
+
+  .topo { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); background: color-mix(in srgb, var(--rx-bg) 82%, transparent);
+          border-bottom: 1px solid var(--rx-borda); padding: 14px 28px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .topo h1 { font-size: 18px; margin: 0; font-weight: 700; }
+  .topo .meta { color: var(--rx-sub); font-size: 12.5px; }
+  .conteudo { padding: 26px 28px 60px; max-width: 1400px; }
+  h2.titulo { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  h2.titulo i { color: var(--rx-acento); }
+
+  /* cards */
+  .rx-card { background: var(--rx-card); border: 1px solid var(--rx-borda); border-radius: 14px; padding: 18px 20px; height: 100%;
+             animation: sobe .4s ease-out backwards; }
+  .rx-card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--rx-sub); font-weight: 600; margin: 0 0 14px;
+                display: flex; align-items: center; gap: 8px; }
+  .rx-card h3 i { color: var(--rx-acento); font-size: 15px; }
+  .row > *:nth-child(2) .rx-card { animation-delay: .04s } .row > *:nth-child(3) .rx-card { animation-delay: .08s }
+  .row > *:nth-child(4) .rx-card { animation-delay: .12s } .row > *:nth-child(n+5) .rx-card { animation-delay: .16s }
+  @keyframes sobe { from { opacity: 0; transform: translateY(8px) } }
+
+  /* grade de especificações */
+  .spec { display: grid; grid-template-columns: minmax(120px, 38%) 1fr; border: 1px solid var(--rx-borda); border-radius: 10px; overflow: hidden; }
+  .spec .k, .spec .v { padding: 7px 12px; border-bottom: 1px solid var(--rx-borda); font-size: 13.5px; }
+  .spec .k { color: var(--rx-sub); background: var(--rx-card2); }
+  .spec .v { font-family: "Cascadia Mono", "Cascadia Code", Consolas, monospace; font-size: 12.8px; word-break: break-word; }
+  .spec > :nth-last-child(-n+2) { border-bottom: 0; }
+  .vazio { color: var(--rx-sub); opacity: .6; }
+
+  /* KPIs */
+  .kpi { background: var(--rx-card); border: 1px solid var(--rx-borda); border-radius: 14px; padding: 16px 18px; height: 100%; position: relative; overflow: hidden; }
+  .kpi .rot { color: var(--rx-sub); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; display: flex; gap: 6px; align-items: center; }
+  .kpi .num { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; line-height: 1.15; }
+  .kpi .det { color: var(--rx-sub); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi::after { content: ""; position: absolute; right: -30px; top: -30px; width: 100px; height: 100px; border-radius: 50%;
+                background: radial-gradient(circle, color-mix(in srgb, var(--rx-acento) 18%, transparent), transparent 70%); }
+
+  /* nota */
+  .gauge { position: relative; height: 190px; }
+  .gauge .centro { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; padding-top: 18px; }
+  .gauge .centro b { font-size: 46px; font-weight: 800; line-height: 1; display: block; }
+  .gauge .centro small { color: var(--rx-sub); font-size: 11px; letter-spacing: .12em; }
+  .donut { position: relative; height: 170px; }
+  .donut .centro { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; }
+  .donut .centro b { font-size: 22px; font-weight: 800; display: block; line-height: 1.1; }
+  .donut .centro small { color: var(--rx-sub); font-size: 11.5px; }
+
+  /* checagens */
+  .chk { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rx-borda); }
+  .chk:first-child { border-top: 0; padding-top: 0; }
+  .chk .badge { flex: 0 0 82px; height: fit-content; margin-top: 2px; font-weight: 600; }
+  .dica { margin-top: 5px; font-size: 12.5px; padding: 4px 10px; border-left: 2px solid var(--rx-aviso); background: color-mix(in srgb, var(--rx-aviso) 7%, transparent); border-radius: 0 6px 6px 0; }
+  .s-critico .dica { border-color: var(--rx-critico); background: color-mix(in srgb, var(--rx-critico) 8%, transparent); }
+  body.filtro .chk.s-ok, body.filtro .chk.s-info, body.filtro .grupo-ok { display: none !important; }
+  .problema { display: flex; gap: 14px; padding: 12px 14px; border-radius: 10px; background: var(--rx-card2); margin-bottom: 8px; border: 1px solid var(--rx-borda); }
+  .problema > i { font-size: 20px; }
+
+  /* módulos de memória */
+  .pente { border: 1px solid var(--rx-borda); border-radius: 12px; padding: 14px; height: 100%; background:
+           linear-gradient(180deg, color-mix(in srgb, var(--rx-acento) 7%, transparent), transparent 60%); }
+  .pente .chips { display: flex; gap: 4px; margin: 10px 0 12px; }
+  .pente .chips span { flex: 1; height: 16px; border-radius: 3px; background: color-mix(in srgb, var(--rx-acento) 30%, var(--rx-card2)); }
+  .pente.livre { background: none; border-style: dashed; display: grid; place-items: center; color: var(--rx-sub); min-height: 160px; }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin: 0 4px 4px 0;
+         background: var(--rx-card2); border: 1px solid var(--rx-borda); }
+  .tag.on { color: var(--rx-ok); border-color: color-mix(in srgb, var(--rx-ok) 40%, transparent); background: color-mix(in srgb, var(--rx-ok) 10%, transparent); }
+  .tag.off { color: var(--rx-sub); opacity: .55; text-decoration: line-through; }
+  .progress { background: var(--rx-card2); }
+  .table { --bs-table-bg: transparent; font-size: 13.5px; }
+  .table thead th { color: var(--rx-sub); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .chart-box { position: relative; height: 220px; }
+
+  /* sensores ao vivo */
+  .nav-rx .qtd.vivo { background: var(--rx-critico); color: #fff; font-weight: 700; letter-spacing: .04em; animation: pisca 1.6s infinite; }
+  @keyframes pisca { 50% { opacity: .45 } }
+  .status-vivo { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; padding: 5px 12px; border-radius: 999px;
+                 background: var(--rx-card); border: 1px solid var(--rx-borda); }
+  .status-vivo .pulso { width: 9px; height: 9px; border-radius: 50%; background: var(--rx-sub); }
+  .status-vivo.on .pulso { background: var(--rx-ok); box-shadow: 0 0 0 0 var(--rx-ok); animation: radar 1.6s infinite; }
+  .status-vivo.off .pulso { background: var(--rx-critico); }
+  @keyframes radar { 70% { box-shadow: 0 0 0 9px transparent } 100% { box-shadow: 0 0 0 0 transparent } }
+  .tab-sensores td, .tab-sensores th { padding: 5px 10px; }
+  .tab-sensores td:not(:first-child), .tab-sensores th:not(:first-child) { text-align: right; font-family: "Cascadia Mono", "Cascadia Code", Consolas, monospace; font-size: 12.5px; white-space: nowrap; }
+  .tab-sensores tr.grupo td { background: var(--rx-card2); color: var(--rx-acento); font-weight: 700; font-size: 12px; text-transform: uppercase;
+                              letter-spacing: .08em; text-align: left !important; font-family: "Segoe UI", system-ui, sans-serif !important; }
+  .tab-sensores .min { color: var(--rx-acento2); } .tab-sensores .max { color: var(--rx-aviso); }
+  .kpi .num small { font-size: 14px; color: var(--rx-sub); font-weight: 600; }
+
+  /* busca global */
+  kbd { background: var(--rx-card2); border: 1px solid var(--rx-borda); color: var(--rx-sub); font-size: 11px; padding: 1px 6px; border-radius: 4px; box-shadow: none; }
+  .paleta-fundo { position: fixed; inset: 0; z-index: 100; background: rgba(2, 6, 12, .6); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+  .paleta-fundo[hidden] { display: none; }
+  .paleta { width: min(680px, 92vw); background: var(--rx-card); border: 1px solid var(--rx-borda); border-radius: 14px; overflow: hidden;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, .5); animation: sobe .18s ease-out; }
+  .paleta .entrada { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--rx-borda); }
+  .paleta .entrada i { color: var(--rx-acento); font-size: 18px; }
+  .paleta input { all: unset; flex: 1; font-size: 16px; color: var(--rx-txt); }
+  .paleta .res { max-height: 56vh; overflow-y: auto; padding: 6px; }
+  .paleta .item { display: flex; gap: 12px; align-items: center; padding: 9px 12px; border-radius: 8px; cursor: pointer; }
+  .paleta .item.sel, .paleta .item:hover { background: color-mix(in srgb, var(--rx-acento) 13%, transparent); }
+  .paleta .item .aba { flex: 0 0 auto; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--rx-card2); color: var(--rx-sub); }
+  .paleta .item .t { font-weight: 600; font-size: 14px; }
+  .paleta .item .d { color: var(--rx-sub); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .paleta .vazio-busca { padding: 28px; text-align: center; color: var(--rx-sub); }
+  .destaque { animation: destaque 2.2s ease-out; }
+  @keyframes destaque { 0%, 40% { background: color-mix(in srgb, var(--rx-aviso) 35%, transparent); box-shadow: 0 0 0 2px var(--rx-aviso); } }
+
+  .toast-rx { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 90px); background: var(--rx-ok); color: #fff; padding: 9px 18px;
+              border-radius: 8px; font-weight: 600; transition: transform .25s; z-index: 50; }
+  .toast-rx.show { transform: translate(-50%, 0); }
+
+  @media (max-width: 900px) {
+    .app { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; flex-basis: auto; }
+    .nav-rx { display: flex; overflow-x: auto; gap: 4px; } .nav-rx button { width: auto; white-space: nowrap; }
+    .rodape-side { display: none; } .conteudo, .topo { padding-left: 16px; padding-right: 16px; }
+  }
+  @media print {
+    .sidebar, .topo .acoes, .toast-rx { display: none !important; }
+    .painel { display: block !important; break-before: page; } .rx-card, .kpi { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app d-flex">
+  <aside class="sidebar">
+    <div class="marca"><div class="logo"><i class="bi bi-activity"></i></div><div><b>Raio-X do PC</b><small id="sideVersao"></small></div></div>
+    <nav class="nav-rx" id="nav"></nav>
+    <div class="rodape-side">Relatório local: nenhum dado sai deste computador.</div>
+  </aside>
+  <div class="flex-grow-1 min-w-0">
+    <header class="topo">
+      <div class="me-auto">
+        <h1 id="tNome"></h1>
+        <div class="meta" id="tMeta"></div>
+      </div>
+      <div class="acoes d-flex gap-2 flex-wrap">
+        <button class="btn btn-sm btn-outline-secondary" id="bBusca"><i class="bi bi-search"></i> Buscar <kbd>Ctrl K</kbd></button>
+        <button class="btn btn-sm btn-outline-secondary" id="bFiltro"><i class="bi bi-funnel"></i> Só problemas</button>
+        <button class="btn btn-sm btn-outline-secondary" id="bCopiar"><i class="bi bi-clipboard-check"></i> Copiar resumo</button>
+        <button class="btn btn-sm btn-outline-secondary" id="bJson"><i class="bi bi-filetype-json"></i> Exportar</button>
+        <button class="btn btn-sm btn-outline-secondary" id="bPrint"><i class="bi bi-printer"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" id="bTema" title="Tema"><i class="bi bi-sun"></i></button>
+      </div>
+    </header>
+    <main class="conteudo" id="conteudo"></main>
+  </div>
+</div>
+<div class="toast-rx" id="toast"></div>
+<div class="paleta-fundo" id="paleta" hidden>
+  <div class="paleta">
+    <div class="entrada"><i class="bi bi-search"></i><input id="paletaTxt" placeholder="Buscar em tudo: processador, MAC, driver, part number, programa..." autocomplete="off"><kbd>Esc</kbd></div>
+    <div class="res" id="paletaRes"></div>
+  </div>
+</div>
+
+<script id="dados" type="application/json">/*__DADOS__*/</script>
+<script>
+'use strict';
+const D = JSON.parse(document.getElementById('dados').textContent);
+
+/* ---------------------------------------------------------------- utilidades */
+const q = s => document.querySelector(s);
+const arr = v => v == null ? [] : (Array.isArray(v) ? v : [v]);
+const vazio = '<span class="vazio">—</span>';
+const esc = v => (v === null || v === undefined || v === '') ? vazio
+  : String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const bytes = (b, casas = 1) => {
+  if (b === null || b === undefined || isNaN(b)) return null;
+  const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; b = Number(b);
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return b.toLocaleString('pt-BR', { maximumFractionDigits: i < 2 ? 0 : casas }) + ' ' + u[i];
+};
+const kb = k => k ? bytes(k * 1024) : null;
+const ghz = mhz => mhz ? (mhz / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' GHz' : null;
+const num = n => n == null ? null : Number(n).toLocaleString('pt-BR');
+const H = h => ({ h });                                            // marca valor que já é HTML
+const val = v => (v && typeof v === 'object' && 'h' in v) ? v.h : esc(v);
+const spec = linhas => `<div class="spec">${linhas.filter(Boolean).map(([k, v]) => `<div class="k">${k}</div><div class="v">${val(v)}</div>`).join('')}</div>`;
+const card = (titulo, icone, corpo) => `<section class="rx-card"><h3><i class="bi bi-${icone}"></i>${titulo}</h3>${corpo}</section>`;
+const col = (classe, html) => `<div class="${classe}">${html}</div>`;
+const kpi = (rot, icone, numero, det) => `<div class="kpi"><div class="rot"><i class="bi bi-${icone}"></i>${rot}</div><div class="num">${val(numero)}</div><div class="det" title="${typeof det === 'string' ? det.replace(/"/g, '&quot;') : ''}">${val(det)}</div></div>`;
+const corPct = (p, inverso) => { const r = inverso ? 100 - p : p; return r >= 90 ? 'danger' : r >= 75 ? 'warning' : 'success'; };
+const barra = (pct, cor, alt = 8) => `<div class="progress" style="height:${alt}px"><div class="progress-bar bg-${cor}" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>`;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ST = {
+  ok:      { t: 'OK',      c: 'success',   i: 'check-circle-fill',         v: '--rx-ok' },
+  aviso:   { t: 'Atenção', c: 'warning',   i: 'exclamation-triangle-fill', v: '--rx-aviso' },
+  critico: { t: 'Crítico', c: 'danger',    i: 'x-octagon-fill',            v: '--rx-critico' },
+  info:    { t: 'Info',    c: 'secondary', i: 'info-circle-fill',          v: '--rx-info' },
+};
+const checks = arr(D.saude.checks);
+const checksDe = (...secoes) => checks.filter(c => secoes.includes(c.Secao));
+const linhaCheck = c => `<div class="chk s-${c.Status}"><span class="badge text-bg-${ST[c.Status].c}"><i class="bi bi-${ST[c.Status].i}"></i> ${ST[c.Status].t}</span>
+  <div class="min-w-0"><div class="fw-semibold">${esc(c.Item)}</div><div class="text-body-secondary small">${esc(c.Valor)}</div>
+  ${c.Dica && c.Status !== 'ok' ? `<div class="dica">${esc(c.Dica)}</div>` : ''}</div></div>`;
+const blocoChecks = lista => lista.length ? lista.map(linhaCheck).join('') : '<p class="text-body-secondary small mb-0">Nada a verificar aqui.</p>';
+const corNota = n => n >= 85 ? css('--rx-ok') : n >= 60 ? css('--rx-aviso') : css('--rx-critico');
+
+/* ---------------------------------------------------------------- gráficos */
+let graficos = [];
+function grafico(id, cfg) {
+  const el = document.getElementById(id); if (!el) return;
+  if (!window.Chart) { el.parentElement.innerHTML = '<p class="small text-body-secondary">Gráfico indisponível sem internet.</p>'; return; }
+  Chart.defaults.color = css('--rx-sub');
+  Chart.defaults.borderColor = css('--rx-borda');
+  Chart.defaults.font.family = 'Segoe UI, system-ui, sans-serif';
+  graficos.push(new Chart(el, cfg));
+}
+const rosca = (id, rotulos, valores, cores, fmt = v => v, extra = {}) => grafico(id, {
+  type: 'doughnut',
+  data: { labels: rotulos, datasets: [{ data: valores, backgroundColor: cores, borderWidth: 0, borderRadius: 4, spacing: 2 }] },
+  options: Object.assign({ cutout: '76%', maintainAspectRatio: false, animation: { animateRotate: true, duration: 900 },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + c.label + ': ' + fmt(c.raw) } } } }, extra)
+});
+
+/* ---------------------------------------------------------------- abas */
+function rResumo() {
+  const s = D.saude, c = D.cpu, m = D.memoria, g = arr(D.gpus)[0], disco = arr(D.discos)[0];
+  const probs = checks.filter(x => x.Status === 'critico' || x.Status === 'aviso').sort((a, b) => (a.Status === 'critico' ? 0 : 1) - (b.Status === 'critico' ? 0 : 1));
+  const secoes = [...new Set(checks.map(x => x.Secao))];
+  const html = `
+  <div class="row g-3 mb-3">
+    ${col('col-xl-4 col-lg-5', card('Nota de saúde', 'heart-pulse', `
+      <div class="gauge"><canvas id="gNota"></canvas><div class="centro"><span><b style="color:${corNota(s.nota)}">${s.nota}</b><small>DE 100</small></span></div></div>
+      <div class="text-center mt-1"><span class="badge rounded-pill fs-6 px-3" style="background:${corNota(s.nota)}">${esc(s.veredito)}</span></div>
+      <div class="d-flex justify-content-center gap-3 mt-3 small">
+        <span><b style="color:var(--rx-critico)">${s.criticos}</b> crítico(s)</span>
+        <span><b style="color:var(--rx-aviso)">${s.avisos}</b> atenção</span>
+        <span><b style="color:var(--rx-ok)">${s.oks}</b> OK</span></div>`))}
+    ${col('col-xl-8 col-lg-7', card(`O que precisa de atenção <span class="badge text-bg-secondary ms-1">${probs.length}</span>`, 'clipboard2-pulse',
+      probs.length ? probs.map(p => `<div class="problema"><i class="bi bi-${ST[p.Status].i}" style="color:var(${ST[p.Status].v})"></i>
+        <div class="min-w-0"><div class="small text-body-secondary">${esc(p.Secao)}</div><div class="fw-semibold">${esc(p.Item)}</div>
+        <div class="small">${esc(p.Valor)}</div>${p.Dica ? `<div class="dica">${esc(p.Dica)}</div>` : ''}</div></div>`).join('')
+      : '<div class="text-center py-5"><i class="bi bi-emoji-sunglasses fs-1" style="color:var(--rx-ok)"></i><p class="mt-2 mb-0">Nenhum problema encontrado.</p></div>'))}
+  </div>
+  <div class="row g-3 mb-3">
+    ${col('col-xl col-md-4 col-6', kpi('Processador', 'cpu', `${c.nucleos}C / ${c.threads}T`, c.nome))}
+    ${col('col-xl col-md-4 col-6', kpi('Memória', 'memory', bytes(m.instalada, 0), [m.tipo, m.velocidade && m.velocidade + ' MT/s'].filter(Boolean).join(' · ')))}
+    ${col('col-xl col-md-4 col-6', kpi('Vídeo', 'gpu-card', g ? (bytes(g.vram, 0) || 'GPU') : '—', g ? g.nome : null))}
+    ${col('col-xl col-md-6 col-6', kpi('Disco', 'device-ssd', disco ? bytes(disco.tamanho, 0) : '—', disco ? [disco.tipo, disco.barramento].filter(Boolean).join(' · ') : null))}
+    ${col('col-xl col-md-6 col-12', kpi('Windows', 'windows', D.sistema.versao || '—', D.sistema.nome))}
+  </div>
+  <div class="row g-3">
+    ${secoes.map(sec => {
+      const l = checksDe(sec); const pior = l.some(x => x.Status === 'critico') ? 'critico' : l.some(x => x.Status === 'aviso') ? 'aviso' : 'ok';
+      return col(`col-xl-4 col-md-6 grupo-${pior}`, card(`${esc(sec)} <span class="ms-auto" style="color:var(${ST[pior].v})"><i class="bi bi-${ST[pior].i}"></i></span>`, 'list-check', blocoChecks(l)));
+    }).join('')}
+  </div>`;
+  return { html, depois() {
+    grafico('gNota', { type: 'doughnut',
+      data: { datasets: [{ data: [s.nota, 100 - s.nota], backgroundColor: [corNota(s.nota), css('--rx-card2')], borderWidth: 0, borderRadius: 8 }] },
+      options: { rotation: -125, circumference: 250, cutout: '80%', maintainAspectRatio: false, plugins: { tooltip: { enabled: false } }, animation: { duration: 1200 } } });
+  } };
+}
+
+function rCpu() {
+  const c = D.cpu, nucleos = arr(c.usoNucleos);
+  const html = `
+  <div class="row g-3 mb-3">
+    ${col('col-xl-7', card('Especificações', 'cpu', spec([
+      ['Nome', c.nome], ['Fabricante', c.fabricante], ['Família', c.familia], ['Arquitetura', c.arquitetura], ['Soquete', c.soquete],
+      ['Núcleos', c.nucleos], ['Threads', c.threads], ['Clock base', ghz(c.clockBase)], ['Clock atual', ghz(c.clockAtual)],
+      ['Cache L1', kb(c.l1)], ['Cache L2', kb(c.l2)], ['Cache L3', kb(c.l3)], ['Virtualização', c.virtualizacao], ['ID do processador', c.id],
+    ])))}
+    ${col('col-xl-5', card('Uso agora', 'activity', `
+      <div class="donut"><canvas id="gCpu"></canvas><div class="centro"><span><b>${c.uso}%</b><small>uso total</small></span></div></div>
+      <div class="row text-center mt-3 small">
+        <div class="col"><div class="text-body-secondary">Clock atual</div><div class="fw-bold mono">${esc(ghz(c.clockAtual))}</div></div>
+        <div class="col"><div class="text-body-secondary">Clock base</div><div class="fw-bold mono">${esc(ghz(c.clockBase))}</div></div>
+        <div class="col"><div class="text-body-secondary">Threads</div><div class="fw-bold mono">${esc(c.threads)}</div></div></div>`))}
+  </div>
+  <div class="row g-3">
+    ${col('col-xl-7', card(`Uso por núcleo lógico <span class="ms-auto small text-body-secondary text-lowercase">${nucleos.length} threads</span>`, 'bar-chart',
+      '<div class="chart-box"><canvas id="gNucleos"></canvas></div>'))}
+    ${col('col-xl-5', card('Conjuntos de instruções', 'braces',
+      arr(c.instrucoes).map(i => `<span class="tag ${i.ok ? 'on' : 'off'}">${esc(i.nome)}</span>`).join('') +
+      '<p class="small text-body-secondary mt-2 mb-0">Verde: suportado e ativo neste computador.</p>'))}
+  </div>`;
+  return { html, depois() {
+    rosca('gCpu', ['Em uso', 'Livre'], [c.uso, 100 - c.uso], [css('--rx-acento'), css('--rx-card2')], v => v + '%');
+    grafico('gNucleos', { type: 'bar',
+      data: { labels: nucleos.map((_, i) => '#' + i), datasets: [{ label: 'Uso', data: nucleos, borderRadius: 4,
+        backgroundColor: nucleos.map(v => v >= 85 ? css('--rx-critico') : v >= 60 ? css('--rx-aviso') : css('--rx-acento')) }] },
+      options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } }, x: { grid: { display: false } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + c.raw + '%' } } } } });
+  } };
+}
+
+function rMemoria() {
+  const m = D.memoria, mods = arr(m.modulos), procs = arr(m.processos);
+  const livres = Math.max(0, (m.slotsTotal || 0) - mods.length);
+  const commitPct = m.commitLimite ? Math.round(m.commit / m.commitLimite * 100) : 0;
+  const html = `
+  <div class="row g-3 mb-3">
+    ${col('col-xl col-md-4 col-6', kpi('Instalada', 'memory', bytes(m.instalada, 0), `${bytes(m.utilizavel)} utilizáveis`))}
+    ${col('col-xl col-md-4 col-6', kpi('Tipo', 'cpu', m.tipo || '—', m.velocidade ? `${m.velocidade} MT/s` : null))}
+    ${col('col-xl col-md-4 col-6', kpi('Slots', 'grid-1x2', `${m.slotsUsados} de ${m.slotsTotal}`, livres ? `${livres} livre(s)` : 'todos ocupados'))}
+    ${col('col-xl col-md-6 col-6', kpi('Máximo suportado', 'arrow-up-right-circle', bytes(m.maximo, 0) || '—', 'segundo a placa-mãe'))}
+    ${col('col-xl col-md-6 col-12', kpi('Em uso', 'speedometer', m.usoPct + '%', `${bytes(m.emUso)} de ${bytes(m.utilizavel)}`))}
+  </div>
+  <div class="row g-3 mb-3">
+    ${col('col-xl-4', card('Uso da memória', 'pie-chart', `
+      <div class="donut"><canvas id="gRam"></canvas><div class="centro"><span><b>${m.usoPct}%</b><small>${esc(bytes(m.emUso))} em uso</small></span></div></div>
+      <div class="mt-3 small">
+        <div class="d-flex justify-content-between"><span class="text-body-secondary">Memória comprometida</span><span class="mono">${esc(bytes(m.commit))} / ${esc(bytes(m.commitLimite))}</span></div>
+        ${barra(commitPct, corPct(commitPct))}
+        <div class="d-flex justify-content-between mt-2"><span class="text-body-secondary">Cache do sistema</span><span class="mono">${esc(bytes(m.cache))}</span></div>
+      </div>`))}
+    ${col('col-xl-8', card('Programas que mais usam memória', 'bar-chart-steps', '<div class="chart-box" style="height:260px"><canvas id="gProc"></canvas></div>'))}
+  </div>
+  <h2 class="titulo fs-5 mt-4"><i class="bi bi-motherboard"></i>Módulos instalados</h2>
+  <div class="row g-3">
+    ${mods.map(x => col('col-xl-4 col-md-6', `<div class="pente">
+      <div class="d-flex justify-content-between align-items-start"><div><div class="fw-bold">${esc(x.slot)}</div><div class="small text-body-secondary">${esc(x.banco)}</div></div>
+      <span class="badge text-bg-info">${esc(bytes(x.capacidade, 0))}</span></div>
+      <div class="chips">${'<span></span>'.repeat(8)}</div>
+      ${spec([['Fabricante', x.fabricante], ['Part number', x.partNumber], ['Tipo', x.tipo], ['Velocidade', x.velocidade ? x.velocidade + ' MT/s' : null],
+        ['Rodando a', x.velocidadeAtual ? x.velocidadeAtual + ' MT/s' : null], ['Formato', x.formato], ['Tensão', x.tensao], ['Série', x.serie]])}
+    </div>`)).join('')}
+    ${Array.from({ length: livres }, () => col('col-xl-4 col-md-6', '<div class="pente livre"><div class="text-center"><i class="bi bi-plus-square-dotted fs-2"></i><div class="mt-1">Slot livre</div></div></div>')).join('')}
+  </div>`;
+  return { html, depois() {
+    rosca('gRam', ['Em uso', 'Disponível'], [m.emUso, m.disponivel], [css('--rx-acento2'), css('--rx-card2')], v => bytes(v));
+    grafico('gProc', { type: 'bar',
+      data: { labels: procs.map(p => p.nome + (p.qtd > 1 ? ` (${p.qtd})` : '')), datasets: [{ data: procs.map(p => p.bytes), borderRadius: 4, backgroundColor: css('--rx-acento2') }] },
+      options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + bytes(c.raw) } } },
+        scales: { x: { ticks: { maxTicksLimit: 6, callback: v => bytes(v, 1) } }, y: { grid: { display: false } } } } });
+  } };
+}
+
+function rPlaca() {
+  const p = D.placa, audio = arr(p.audio);
+  const html = `<div class="row g-3">
+    ${col('col-xl-6', card('Sistema', 'laptop', spec([['Fabricante', p.fabricante], ['Modelo', p.modelo], ['SKU', p.sku], ['Número de série', p.serie]])))}
+    ${col('col-xl-6', card('Placa-mãe', 'motherboard', spec([['Fabricante', p.placaFabricante], ['Modelo', p.placaModelo], ['Versão', p.placaVersao], ['Número de série', p.placaSerie]])))}
+    ${col('col-xl-6', card('BIOS / UEFI', 'chip', spec([['Fabricante', p.biosFabricante], ['Versão', p.biosVersao], ['Data', p.biosData], ['SMBIOS', p.smbios]])))}
+    ${col('col-xl-6', card('Segurança do firmware', 'shield-lock', spec([['Modo de inicialização', p.firmware],
+      ['Secure Boot', p.secureBoot ? H(`<span class="text-${p.secureBoot === 'Ativado' ? 'success' : 'warning'}">${esc(p.secureBoot)}</span>`) : null],
+      ['TPM', p.tpm || (D.meta.admin ? null : 'rode como administrador')]])))}
+    ${col('col-12', card('Dispositivos de áudio', 'speaker', audio.length ? audio.map(a => `<span class="tag">${esc(a)}</span>`).join('') : vazio))}
+  </div>`;
+  return { html };
+}
+
+function rVideo() {
+  const gpus = arr(D.gpus), mons = arr(D.monitores);
+  const html = `<div class="row g-3 mb-3">
+    ${gpus.map(g => col('col-xl-6', card(esc(g.nome), 'gpu-card', spec([['Fabricante', g.fabricante], ['Memória de vídeo', bytes(g.vram, 0)],
+      ['Resolução atual', g.resolucao], ['Taxa de atualização', g.taxa], ['Profundidade de cor', g.cores], ['Driver', g.driver], ['Data do driver', g.dataDriver]])))).join('')}
+  </div>
+  <h2 class="titulo fs-5 mt-4"><i class="bi bi-display"></i>Monitores</h2>
+  <div class="row g-3">
+    ${mons.length ? mons.map(m => col('col-xl-4 col-md-6', card(esc(m.nome), 'display', `
+      <div class="text-center mb-3"><span class="display-6 fw-bold">${m.polegadas ? String(m.polegadas).replace('.', ',') + '"' : '—'}</span></div>
+      ${spec([['Fabricante (código)', m.fabricante], ['Modelo', m.codigo], ['Ano de fabricação', m.ano], ['Número de série', m.serie]])}`))).join('')
+      : col('col-12', card('Monitores', 'display', '<p class="small text-body-secondary mb-0">Não foi possível ler os monitores.</p>'))}
+  </div>`;
+  return { html };
+}
+
+function rDiscos() {
+  const discos = arr(D.discos), vols = arr(D.volumes);
+  const corSaude = s => s === 'Healthy' ? 'success' : s === 'Warning' ? 'warning' : s === 'Unhealthy' ? 'danger' : 'secondary';
+  const txtSaude = s => ({ Healthy: 'Saudável', Warning: 'Atenção', Unhealthy: 'Com defeito' }[s] || s);
+  const html = `<div class="row g-3 mb-3">
+    ${discos.map(d => col('col-xl-6', card(esc(d.nome), 'device-ssd', `
+      <div class="mb-3"><span class="badge text-bg-${corSaude(d.saude)} me-1"><i class="bi bi-heart-pulse"></i> ${esc(txtSaude(d.saude))}</span>
+      ${d.tipo ? `<span class="tag">${esc(d.tipo)}</span>` : ''}${d.barramento ? `<span class="tag">${esc(d.barramento)}</span>` : ''}</div>
+      ${spec([['Capacidade', bytes(d.tamanho)], ['Firmware', d.firmware], ['Número de série', d.serie],
+        ['Temperatura', d.temperatura != null ? d.temperatura + ' °C' : (D.meta.admin ? null : 'rode como administrador')],
+        ['Desgaste', d.desgaste != null ? H(`${d.desgaste}% ${barra(d.desgaste, corPct(d.desgaste), 6)}`) : null],
+        ['Horas ligado', d.horasLigado != null ? num(d.horasLigado) + ' h' : null], ['Erros de leitura', num(d.errosLeitura)]])}`))).join('')}
+  </div>
+  <h2 class="titulo fs-5 mt-4"><i class="bi bi-hdd-stack"></i>Unidades</h2>
+  <div class="row g-3">
+    ${vols.map((v, i) => { const uso = v.tamanho ? Math.round((1 - v.livre / v.tamanho) * 100) : 0;
+      return col('col-xl-3 col-md-4 col-6', card(`${esc(v.letra)} ${v.rotulo ? '· ' + esc(v.rotulo) : ''}`, 'hdd', `
+        <div class="donut" style="height:150px"><canvas id="gVol${i}"></canvas><div class="centro"><span><b>${uso}%</b><small>usado</small></span></div></div>
+        <div class="text-center small mt-2"><span class="mono">${esc(bytes(v.livre))}</span> livres de <span class="mono">${esc(bytes(v.tamanho))}</span>
+        <div class="text-body-secondary">${esc(v.sistema)}</div></div>`)); }).join('')}
+  </div>`;
+  return { html, depois() {
+    vols.forEach((v, i) => { const uso = (1 - v.livre / v.tamanho) * 100;
+      rosca('gVol' + i, ['Usado', 'Livre'], [v.tamanho - v.livre, v.livre],
+        [uso >= 92 ? css('--rx-critico') : uso >= 85 ? css('--rx-aviso') : css('--rx-acento'), css('--rx-card2')], x => bytes(x)); });
+  } };
+}
+
+function rRede() {
+  const w = D.wifi, ads = arr(D.rede);
+  const sinal = w && w.sinal ? parseInt(w.sinal) : null;
+  const html = `<div class="row g-3 mb-3">
+    ${col('col-xl-5', card('Conectividade', 'globe2', blocoChecks(checksDe('Rede'))))}
+    ${col('col-xl-7', card('Wi-Fi', 'wifi', w ? `
+      ${sinal != null && w.ssid ? `<div class="d-flex align-items-center gap-3 mb-3"><i class="bi bi-wifi fs-1" style="color:var(--rx-acento)"></i>
+        <div class="flex-grow-1"><div class="fw-bold">${esc(w.ssid)}</div><div class="small text-body-secondary mb-1">Sinal ${sinal}%</div>${barra(sinal, corPct(sinal, true))}</div></div>` : ''}
+      ${spec([['Estado', w.estado], ['Rede (SSID)', w.ssid], ['Padrão', w.radio], ['Banda', w.banda], ['Canal', w.canal], ['Autenticação', w.autenticacao],
+        ['Velocidade', w.taxa ? w.taxa + ' Mbps' : null], ['Economia de energia', w.energia]])}
+      <div class="mt-3">${blocoChecks(checksDe('Wi-Fi'))}</div>` : '<p class="small text-body-secondary mb-0">Este computador não tem placa Wi-Fi.</p>'))}
+  </div>
+  ${w ? analisadorHtml(w) : ''}
+  <h2 class="titulo fs-5 mt-4"><i class="bi bi-ethernet"></i>Placas de rede</h2>
+  <div class="row g-3">
+    ${ads.map(a => col('col-xl-6', card(`${esc(a.nome)} <span class="badge ms-auto text-bg-${a.status === 'Up' ? 'success' : 'secondary'}">${a.status === 'Up' ? 'Conectada' : 'Desconectada'}</span>`,
+      a.wifi ? 'wifi' : 'ethernet', spec([['Placa', a.descricao], ['MAC', a.mac], ['Velocidade', a.status === 'Up' ? a.velocidade : null], ['IPv4', a.ipv4],
+        ['Gateway', a.gateway], ['DNS', a.dns], ['Driver', a.driver], ['Data do driver', a.dataDriver], ['Fornecedor do driver', a.fornecedor]])))).join('')}
+  </div>`;
+  return { html, depois() { if (w) analisadorGraficos(w); } };
+}
+
+/* analisador de Wi-Fi: cada access point vira uma "montanha" centrada no canal */
+const ehBanda24 = ap => (ap.canal || 0) <= 14;
+function analisadorHtml(w) {
+  const aps = arr(w.proximas).filter(a => a.canal).sort((a, b) => (b.sinal || 0) - (a.sinal || 0));
+  if (!aps.length) return `<h2 class="titulo fs-5 mt-4"><i class="bi bi-broadcast"></i>Redes Wi-Fi ao redor</h2>` + card('Analisador de canais', 'broadcast', `
+    <p class="mb-1">Não foi possível listar as redes próximas.</p>
+    <p class="small text-body-secondary mb-0">No Windows 11, o <span class="mono">netsh</span> só lista redes com a localização ligada: Configurações &gt; Privacidade e segurança &gt; Localização.
+    ${w.proximasErro ? `<br>Mensagem do Windows: <span class="mono">${esc(w.proximasErro)}</span>` : ''}</p>`);
+  const porCanal = {};
+  aps.forEach(a => porCanal[a.canal] = (porCanal[a.canal] || 0) + 1);
+  const meu = aps.find(a => a.ssid === w.ssid && w.ssid);
+  const vizinhos = meu ? aps.filter(a => a.canal === meu.canal && a.ssid !== w.ssid).length : 0;
+  return `<h2 class="titulo fs-5 mt-4"><i class="bi bi-broadcast"></i>Redes Wi-Fi ao redor <span class="badge text-bg-secondary fs-6">${aps.length} pontos de acesso</span></h2>
+  ${meu ? `<div class="alert ${vizinhos >= 3 ? 'alert-warning' : 'alert-success'} py-2 small"><i class="bi bi-${vizinhos >= 3 ? 'exclamation-triangle' : 'check-circle'}"></i>
+    Você está no canal <b>${meu.canal}</b> (${esc(meu.banda)}), que tem <b>${vizinhos}</b> outro(s) ponto(s) de acesso de outras redes.
+    ${vizinhos >= 3 ? 'Canal congestionado: considere mudar o canal no roteador/access point.' : 'Canal tranquilo.'}</div>` : ''}
+  <div class="row g-3 mb-3">
+    ${col('col-xl-6', card('Canais 2,4 GHz', 'reception-4', '<div class="chart-box" style="height:260px"><canvas id="gW24"></canvas></div>'))}
+    ${col('col-xl-6', card('Canais 5 GHz', 'reception-4', '<div class="chart-box" style="height:260px"><canvas id="gW5"></canvas></div>'))}
+  </div>
+  ${card('Pontos de acesso', 'list-ul', `<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
+    <thead><tr><th>Rede</th><th style="width:22%">Sinal</th><th>Canal</th><th>Banda</th><th>Padrão</th><th>Segurança</th><th>BSSID</th></tr></thead><tbody>
+    ${aps.map(a => `<tr${a.ssid === w.ssid ? ' class="table-active"' : ''}><td class="fw-medium">${esc(a.ssid)}${a.ssid === w.ssid ? ' <span class="badge text-bg-info">conectado</span>' : ''}</td>
+      <td><div class="d-flex align-items-center gap-2"><span class="mono small" style="width:38px">${a.sinal}%</span><div class="flex-grow-1">${barra(a.sinal, corPct(a.sinal, true), 6)}</div></div></td>
+      <td class="mono">${a.canal}</td><td class="small">${esc(a.banda)}</td><td class="small">${esc(a.radio)}</td><td class="small">${esc(a.autenticacao)}</td><td class="mono small">${esc(a.bssid)}</td></tr>`).join('')}
+    </tbody></table></div>`)}`;
+}
+function analisadorGraficos(w) {
+  const aps = arr(w.proximas).filter(a => a.canal);
+  const cor = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 75% 58%)`; };
+  const montar = (id, lista, min, max, passo) => {
+    if (!q('#' + id)) return;
+    grafico(id, { type: 'line',
+      data: { datasets: lista.map(a => ({ label: `${a.ssid} (canal ${a.canal})`, data: [{ x: a.canal - 2, y: 0 }, { x: a.canal, y: a.sinal }, { x: a.canal + 2, y: 0 }],
+        borderColor: cor(a.ssid), backgroundColor: cor(a.ssid).replace(')', ' / .14)'), fill: true, tension: .45, pointRadius: 0,
+        borderWidth: a.ssid === w.ssid ? 3.5 : 1.5 })) },
+      options: { maintainAspectRatio: false, animation: { duration: 700 }, interaction: { mode: 'nearest', intersect: false },
+        scales: { x: { type: 'linear', min, max, ticks: { stepSize: passo }, title: { display: true, text: 'canal' } }, y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { title: c => c[0].dataset.label, label: c => ' sinal ' + c.raw.y + '%' }, filter: c => c.raw.y > 0 } } } });
+  };
+  montar('gW24', aps.filter(ehBanda24), -1, 15, 1);
+  const c5 = aps.filter(a => !ehBanda24(a)).map(a => a.canal);
+  montar('gW5', aps.filter(a => !ehBanda24(a)), c5.length ? Math.min(...c5) - 6 : 30, c5.length ? Math.max(...c5) + 6 : 170, 4);
+}
+
+function rConfiabilidade() {
+  const e = D.estabilidade || {}, idx = arr(e.indices), travas = arr(e.travas), hist = arr(D.historico), disp = arr(D.dispositivos);
+  const atual = idx.length ? idx[idx.length - 1].indice : null;
+  const corIdx = v => v >= 7 ? css('--rx-ok') : v >= 4 ? css('--rx-aviso') : css('--rx-critico');
+  const html = `
+  <div class="row g-3 mb-3">
+    ${col('col-xl-4', card('Estabilidade agora', 'shield-check', atual == null
+      ? '<p class="small text-body-secondary mb-0">O Monitor de Confiabilidade do Windows não tem dados neste computador.</p>'
+      : `<div class="text-center py-2"><span style="font-size:58px;font-weight:800;color:${corIdx(atual)}">${atual.toFixed(1).replace('.', ',')}</span><span class="text-body-secondary fs-4"> / 10</span></div>
+         <p class="small text-body-secondary text-center">Índice do Monitor de Confiabilidade do Windows. Cai quando há travamentos, telas azuis ou falhas e sobe aos poucos nos dias sem problemas.</p>`)
+      + blocoChecks(checksDe('Confiabilidade')))}
+    ${col('col-xl-8', card('Índice de estabilidade: últimos 30 dias', 'graph-up', idx.length ? '<div class="chart-box" style="height:280px"><canvas id="gEstab"></canvas></div>' : '<p class="small text-body-secondary mb-0">Sem dados.</p>'))}
+  </div>
+  <div class="row g-3 mb-3">
+    ${col('col-xl-6', card(`Programas que travaram (30 dias) <span class="badge text-bg-secondary ms-1">${travas.length}</span>`, 'bug', travas.length ? `
+      <div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead><tr><th>Programa</th><th>Tipo</th><th class="text-end">Vezes</th><th class="text-end">Última</th></tr></thead><tbody>
+      ${travas.map(t => `<tr><td class="fw-medium">${esc(t.programa)}</td><td><span class="badge text-bg-${t.tipo === 'Travou' ? 'warning' : 'danger'}">${esc(t.tipo)}</span></td>
+        <td class="text-end mono">${t.vezes}</td><td class="text-end small">${esc(t.ultima)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="text-center py-4"><i class="bi bi-emoji-smile fs-1" style="color:var(--rx-ok)"></i><p class="mt-2 mb-0">Nenhum programa travou nos últimos 30 dias.</p></div>'))}
+    ${col('col-xl-6', card(`Gerenciador de Dispositivos <span class="badge text-bg-${disp.some(d => d.codigo !== 22) ? 'warning' : 'success'} ms-1">${disp.length}</span>`, 'exclamation-diamond', disp.length
+      ? disp.map(d => `<div class="chk"><span class="badge text-bg-${d.codigo === 22 ? 'secondary' : 'warning'}">${d.codigo === 22 ? 'Desativado' : 'Problema'}</span>
+          <div><div class="fw-semibold">${esc(d.nome)}</div><div class="small text-body-secondary">${esc(d.problema)} · classe ${esc(d.classe)} · código ${d.codigo}</div></div></div>`).join('')
+      : '<div class="text-center py-4"><i class="bi bi-check2-circle fs-1" style="color:var(--rx-ok)"></i><p class="mt-2 mb-0">Nenhum dispositivo com ponto de exclamação.</p></div>'))}
+  </div>
+  ${card(`Histórico deste PC <span class="badge text-bg-secondary ms-1">${hist.length} ${hist.length === 1 ? 'execução' : 'execuções'}</span>`, 'clock-history', hist.length > 1
+    ? '<div class="chart-box" style="height:280px"><canvas id="gHist"></canvas></div>'
+    : '<p class="small text-body-secondary mb-0">Este é o primeiro Raio-X deste computador. A cada nova execução, a nota, o disco livre, a saúde da bateria e a estabilidade entram aqui para mostrar a evolução.</p>')}`;
+  return { html, depois() {
+    if (idx.length) grafico('gEstab', { type: 'line',
+      data: { labels: idx.map(i => i.dia), datasets: [{ label: 'Índice', data: idx.map(i => i.indice), borderColor: css('--rx-acento'), backgroundColor: css('--rx-acento') + '22',
+        fill: true, tension: .3, pointRadius: 3, pointBackgroundColor: idx.map(i => corIdx(i.indice)), pointBorderWidth: 0 }] },
+      options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 10 } }, plugins: { legend: { display: false } } } });
+    if (hist.length > 1) grafico('gHist', { type: 'line',
+      data: { labels: hist.map(h => h.data), datasets: [
+        { label: 'Nota', data: hist.map(h => h.nota), borderColor: css('--rx-acento'), tension: .3 },
+        { label: 'Disco livre (%)', data: hist.map(h => h.discoLivre), borderColor: css('--rx-acento2'), tension: .3 },
+        { label: 'Saúde da bateria (%)', data: hist.map(h => h.bateria), borderColor: css('--rx-ok'), tension: .3 },
+        { label: 'Estabilidade (x10)', data: hist.map(h => h.estabilidade == null ? null : h.estabilidade * 10), borderColor: css('--rx-aviso'), tension: .3 }] },
+      options: { maintainAspectRatio: false, spanGaps: true, scales: { y: { min: 0, max: 100 }, x: { ticks: { maxTicksLimit: 8 } } }, plugins: { legend: { labels: { boxWidth: 10 } } } } });
+  } };
+}
+
+function rSeguranca() {
+  const s = D.seguranca || {}, adms = arr(s.administradores), portas = arr(s.portas), comp = arr(s.compartilhamentos);
+  const lista = checksDe('Segurança');
+  const ruins = lista.filter(c => c.Status === 'critico' || c.Status === 'aviso').length;
+  const html = `
+  <div class="row g-3 mb-3">
+    ${col('col-md-3 col-6', kpi('Verificações', 'shield-check', H(`<span style="color:var(${ruins ? '--rx-aviso' : '--rx-ok'})">${lista.length - ruins}/${lista.length}</span>`), 'sem problemas'))}
+    ${col('col-md-3 col-6', kpi('Administradores', 'person-gear', adms.length, 'no grupo local'))}
+    ${col('col-md-3 col-6', kpi('Portas abertas', 'door-open', portas.length, 'escutando na rede'))}
+    ${col('col-md-3 col-6', kpi('Compartilhamentos', 'folder-symlink', comp.length, 'pastas compartilhadas'))}
+  </div>
+  <div class="row g-3 mb-3">
+    ${col('col-xl-7', card('Auditoria', 'shield-lock', blocoChecks(lista) + `<p class="small text-body-secondary mt-3 mb-0">Política de execução de scripts (máquina): <span class="mono">${esc(s.politicaExecucao)}</span></p>`))}
+    ${col('col-xl-5', card('Administradores locais', 'person-gear', adms.length ? adms.map(a => `<div class="chk"><span class="badge text-bg-${a.tipo === 'Group' ? 'info' : 'secondary'}">${a.tipo === 'Group' ? 'Grupo' : 'Usuário'}</span>
+      <div><div class="fw-semibold mono">${esc(a.nome)}</div><div class="small text-body-secondary">${a.local ? 'conta local deste PC' : 'conta do domínio'}</div></div></div>`).join('')
+      : '<p class="small text-body-secondary mb-0">Não foi possível ler o grupo.</p>'))}
+  </div>
+  <div class="row g-3">
+    ${col('col-xl-7', card('Portas abertas para a rede', 'door-open', portas.length ? `<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
+      <thead><tr><th>Porta</th><th>Serviço</th><th>Programa</th><th>Escutando em</th></tr></thead><tbody>
+      ${portas.map(p => `<tr><td class="mono fw-bold">${p.porta}</td><td class="small">${esc(p.servico)}</td><td class="mono small">${esc(p.processo)} <span class="text-body-secondary">(PID ${p.pid})</span></td><td class="small">${esc(p.endereco)}</td></tr>`).join('')}
+      </tbody></table></div><p class="small text-body-secondary mt-2 mb-0">Portas dinâmicas (acima de 49152) e as que só aceitam conexão do próprio PC ficam de fora.</p>`
+      : '<p class="small text-body-secondary mb-0">Nenhuma porta aberta para a rede.</p>'))}
+    ${col('col-xl-5', card('Pastas compartilhadas', 'folder-symlink', comp.length ? comp.map(c => `<div class="chk"><i class="bi bi-folder2-open fs-5" style="color:var(--rx-acento)"></i>
+      <div><div class="fw-semibold">${esc(c.nome)}</div><div class="small text-body-secondary mono">${esc(c.caminho)}</div></div></div>`).join('')
+      : '<p class="small text-body-secondary mb-0">Nenhuma pasta compartilhada (fora os compartilhamentos administrativos do Windows).</p>'))}
+  </div>`;
+  return { html };
+}
+
+function rDrivers() {
+  const todos = arr(D.drivers), ms = d => /^microsoft/i.test(d.fornecedor || '');
+  const terceiros = todos.filter(d => !ms(d)), antigos = terceiros.filter(d => d.idade >= 3), naoAssinados = todos.filter(d => !d.assinado);
+  const html = `
+  <div class="row g-3 mb-3">
+    ${col('col-md-3 col-6', kpi('Drivers', 'puzzle', todos.length, 'instalados e em uso'))}
+    ${col('col-md-3 col-6', kpi('De fabricantes', 'building', terceiros.length, 'fora os genéricos da Microsoft'))}
+    ${col('col-md-3 col-6', kpi('Antigos', 'hourglass-split', H(`<span style="color:var(${antigos.length ? '--rx-aviso' : '--rx-ok'})">${antigos.length}</span>`), 'de fabricante, com 3 anos ou mais'))}
+    ${col('col-md-3 col-6', kpi('Sem assinatura', 'shield-exclamation', H(`<span style="color:var(${naoAssinados.length ? '--rx-critico' : '--rx-ok'})">${naoAssinados.length}</span>`), 'não verificados pelo Windows'))}
+  </div>
+  ${card('Lista de drivers', 'list-ul', `
+    <div class="d-flex gap-3 mb-3 flex-wrap align-items-center">
+      <input class="form-control" style="max-width:340px" id="dBusca" placeholder="Filtrar por dispositivo, classe ou fornecedor..." autocomplete="off">
+      <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="dMs" checked><label class="form-check-label small" for="dMs">Esconder drivers genéricos da Microsoft</label></div>
+      <span class="small text-body-secondary ms-auto" id="dQtd"></span>
+    </div>
+    <div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
+      <thead><tr><th>Dispositivo</th><th>Classe</th><th>Fornecedor</th><th>Versão</th><th>Data</th><th class="text-end">Idade</th></tr></thead>
+      <tbody id="dTab">${todos.slice().sort((a, b) => (b.idade || 0) - (a.idade || 0)).map(d => `<tr data-ms="${ms(d) ? 1 : 0}" data-b="${String([d.dispositivo, d.classe, d.fornecedor].join(' ')).toLowerCase().replace(/"/g, '')}">
+        <td class="fw-medium">${esc(d.dispositivo)}${d.assinado ? '' : ' <span class="badge text-bg-danger">sem assinatura</span>'}</td><td class="small">${esc(d.classe)}</td>
+        <td class="small">${esc(d.fornecedor)}</td><td class="mono small">${esc(d.versao)}</td><td class="small">${esc(d.data)}</td>
+        <td class="text-end">${d.idade == null ? vazio : `<span class="badge text-bg-${!ms(d) && d.idade >= 3 ? 'warning' : 'secondary'}">${String(d.idade).replace('.', ',')} ${d.idade === 1 ? 'ano' : 'anos'}</span>`}</td></tr>`).join('')}</tbody>
+    </table></div>`)}`;
+  return { html, depois() {
+    const filtrar = () => {
+      const t = q('#dBusca').value.toLowerCase().trim(), semMs = q('#dMs').checked; let n = 0;
+      document.querySelectorAll('#dTab tr').forEach(tr => { const v = !(semMs && tr.dataset.ms === '1') && (!t || tr.dataset.b.includes(t)); tr.hidden = !v; if (v) n++; });
+      q('#dQtd').textContent = `${n} de ${todos.length}`;
+    };
+    q('#dBusca').addEventListener('input', filtrar); q('#dMs').addEventListener('change', filtrar); filtrar();
+  } };
+}
+
+function rBateria() {
+  const b = D.bateria;
+  if (!b) return { html: card('Bateria', 'battery', '<div class="text-center py-5"><i class="bi bi-plug fs-1"></i><p class="mt-2 mb-0">Nenhuma bateria encontrada (normal em desktops).</p></div>') };
+  const html = `<div class="row g-3">
+    ${col('col-xl-3 col-md-6', card('Carga', 'battery-charging', `<div class="donut"><canvas id="gCarga"></canvas><div class="centro"><span><b>${b.carga}%</b>
+      <small>${b.naTomada ? 'na tomada' : (b.restante ? b.restante + ' restantes' : 'na bateria')}</small></span></div></div>`))}
+    ${col('col-xl-3 col-md-6', card('Saúde', 'heart-pulse', b.saude != null ? `<div class="donut"><canvas id="gSaude"></canvas><div class="centro"><span><b>${b.saude}%</b>
+      <small>da capacidade original</small></span></div></div>` : '<p class="small text-body-secondary">Não foi possível ler a capacidade.</p>'))}
+    ${col('col-xl-6', card('Detalhes', 'battery-half', spec([['Identificação', b.nome], ['Fabricante', b.fabricante], ['Química', b.quimica],
+      ['Capacidade original', b.projetada ? num(b.projetada) + ' mWh' : null], ['Capacidade atual', b.atual ? num(b.atual) + ' mWh' : null],
+      ['Ciclos de carga', num(b.ciclos)], ['Alimentação', b.naTomada ? 'Tomada' : 'Bateria']]) + '<div class="mt-3">' + blocoChecks(checksDe('Bateria')) + '</div>'))}
+    ${col('col-12', card('Capacidade ao longo do tempo', 'graph-down', arr(b.historico).length > 1
+      ? '<div class="chart-box" style="height:260px"><canvas id="gBatHist"></canvas></div><p class="small text-body-secondary mb-0 mt-2">Dados do relatório de bateria do Windows. A linha tracejada é a capacidade de fábrica.</p>'
+      : '<p class="small text-body-secondary mb-0">O Windows ainda não tem histórico suficiente desta bateria.</p>'))}
+  </div>`;
+  return { html, depois() {
+    const hb = arr(b.historico);
+    if (hb.length > 1) grafico('gBatHist', { type: 'line',
+      data: { labels: hb.map(h => h.data), datasets: [
+        { label: 'Capacidade atual', data: hb.map(h => h.atual), borderColor: css('--rx-ok'), backgroundColor: css('--rx-ok') + '22', fill: true, tension: .3, pointRadius: 0 },
+        { label: 'Capacidade de fábrica', data: hb.map(h => h.projetada), borderColor: css('--rx-sub'), borderDash: [6, 4], pointRadius: 0 }] },
+      options: { maintainAspectRatio: false, scales: { y: { beginAtZero: false, ticks: { callback: v => num(v) + ' mWh' } }, x: { ticks: { maxTicksLimit: 10 } } },
+        plugins: { legend: { labels: { boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + num(c.raw) + ' mWh' } } } } });
+    const cc = b.carga >= 30 ? css('--rx-ok') : b.carga >= 15 ? css('--rx-aviso') : css('--rx-critico');
+    rosca('gCarga', ['Carga', ''], [b.carga, 100 - b.carga], [cc, css('--rx-card2')], v => v + '%');
+    if (b.saude != null) rosca('gSaude', ['Saúde', 'Perdida'], [b.saude, 100 - b.saude],
+      [b.saude >= 70 ? css('--rx-ok') : b.saude >= 50 ? css('--rx-aviso') : css('--rx-critico'), css('--rx-card2')], v => v + '%');
+  } };
+}
+
+function rSistema() {
+  const s = D.sistema, ini = arr(s.inicializacao);
+  const html = `<div class="row g-3">
+    ${col('col-xl-6', card('Windows', 'windows', spec([['Sistema', s.nome], ['Versão', s.versao], ['Build', s.build], ['Arquitetura', s.arquitetura],
+      ['Instalado em', s.instalado], ['Último boot', s.ultimoBoot], ['Ligado há', s.ligadoHa], ['Rede', s.rede], ['Idioma', s.idioma], ['Fuso horário', s.fusoHorario]])))}
+    ${col('col-xl-6', card('Atualizações', 'arrow-repeat', blocoChecks(checksDe('Atualizações'))))}
+    ${col('col-xl-6', card(`Inicia com o Windows <span class="badge text-bg-secondary ms-1">${ini.length}</span>`, 'rocket-takeoff',
+      ini.map(n => `<span class="tag">${esc(n)}</span>`).join('') || vazio))}
+    ${col('col-xl-6', card(`Erros do Windows (${D.meta.diasEventos} dias)`, 'journal-x', blocoChecks(checksDe('Eventos'))))}
+  </div>`;
+  return { html };
+}
+
+function rProgramas() {
+  const progs = arr(D.programas);
+  const html = card(`${progs.length} programas instalados`, 'grid-3x3-gap', `
+    <input class="form-control mb-3" id="busca" placeholder="Buscar por nome ou fabricante..." autocomplete="off">
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Programa</th><th>Versão</th><th>Fabricante</th><th>Instalado</th><th class="text-end">Tamanho</th></tr></thead>
+      <tbody id="tProg">${progs.map(p => `<tr data-b="${String((p.nome || '') + ' ' + (p.editor || '')).toLowerCase().replace(/"/g, '')}">
+        <td class="fw-medium">${esc(p.nome)}</td><td class="mono small">${esc(p.versao)}</td><td class="small">${esc(p.editor)}</td>
+        <td class="small">${esc(p.instalado)}</td><td class="text-end mono small">${esc(bytes(p.tamanho, 0))}</td></tr>`).join('')}</tbody>
+    </table></div>`);
+  return { html, depois() {
+    q('#busca').addEventListener('input', e => { const t = e.target.value.toLowerCase().trim();
+      document.querySelectorAll('#tProg tr').forEach(tr => tr.hidden = t && !tr.dataset.b.includes(t)); });
+  } };
+}
+
+/* ---------------------------------------------------------------- sensores ao vivo */
+const SV = { hist: [], stats: {}, ordem: [], pausado: false, encerrado: false, graf: {}, pontos: 90 };
+const F = {
+  pct:  v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %',
+  mhz:  v => Math.round(v).toLocaleString('pt-BR') + ' MHz',
+  temp: v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' °C',
+  gb:   v => bytes(v, 2),
+  mbs:  v => (v / 1048576).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' MB/s',
+  mbps: v => (v * 8 / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Mbps',
+  w:    v => (v / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' W',
+  v:    v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' V',
+};
+
+function leituras(s) {
+  const L = [], add = (g, n, v, f) => { if (v !== null && v !== undefined && !isNaN(v)) L.push({ g, n, v: Number(v), f }); };
+  add('Processador', 'Uso total', s.cpu.uso, 'pct');
+  add('Processador', 'Clock efetivo (média)', s.cpu.clock, 'mhz');
+  const clocks = arr(s.cpu.clocks), threads = arr(s.cpu.threads);
+  if (clocks.length) add('Processador', 'Clock mais alto', Math.max(...clocks), 'mhz');
+  if (threads.length) add('Processador', 'Thread mais ocupada', Math.max(...threads), 'pct');
+  arr(s.temps).forEach(t => add('Temperaturas', t.nome, t.c, 'temp'));
+  add('Memória', 'Em uso', s.mem.usada, 'gb'); add('Memória', 'Uso', s.mem.pct, 'pct'); add('Memória', 'Comprometida', s.mem.commit, 'gb');
+  if (s.gpu) {
+    add('Vídeo', 'Uso (motor mais ocupado)', s.gpu.total, 'pct'); add('Vídeo', '3D', s.gpu.d3, 'pct');
+    add('Vídeo', 'Decodificação de vídeo', s.gpu.video, 'pct'); add('Vídeo', 'Cópia', s.gpu.copia, 'pct');
+    add('Vídeo', 'Memória dedicada', s.gpu.dedicada, 'gb'); add('Vídeo', 'Memória compartilhada', s.gpu.compartilhada, 'gb');
+  }
+  arr(s.discos).forEach(d => { add('Discos', d.nome + ' · leitura', d.leitura, 'mbs'); add('Discos', d.nome + ' · escrita', d.escrita, 'mbs'); add('Discos', d.nome + ' · tempo ativo', d.ativo, 'pct'); });
+  arr(s.rede).forEach(r => { add('Rede', r.nome + ' · download', r.rx, 'mbps'); add('Rede', r.nome + ' · upload', r.tx, 'mbps'); });
+  if (s.bateria) { add('Bateria', 'Carga', s.bateria.carga, 'pct'); add('Bateria', 'Potência (+ carregando / − descarregando)', s.bateria.taxa, 'w'); add('Bateria', 'Tensão', s.bateria.tensao, 'v'); }
+  clocks.forEach((c, i) => add('Processador · por thread', `Thread #${i} · clock`, c, 'mhz'));
+  threads.forEach((c, i) => add('Processador · por thread', `Thread #${i} · uso`, c, 'pct'));
+  return L;
+}
+
+function receber(s) {
+  s._hora = new Date();
+  SV.hist.push(s); if (SV.hist.length > 900) SV.hist.shift();   // ~30 min de histórico
+  leituras(s).forEach(l => {
+    const k = l.g + '|' + l.n;
+    let st = SV.stats[k];
+    if (!st) { st = SV.stats[k] = { g: l.g, n: l.n, f: l.f, min: l.v, max: l.v, soma: 0, qtd: 0 }; SV.ordem.push(k); }
+    st.cur = l.v; st.min = Math.min(st.min, l.v); st.max = Math.max(st.max, l.v); st.soma += l.v; st.qtd++;
+  });
+  desenharSensores(s, true);
+}
+
+const serieRede = s => arr(s.rede).reduce((a, r) => [a[0] + r.rx, a[1] + r.tx], [0, 0]);
+function pontosGrafico(s) {
+  return {
+    gsCpu: [s.cpu.uso, s.gpu ? s.gpu.total : null],
+    gsClock: [s.cpu.clock],
+    gsTemp: arr(s.temps).map(t => t.c),
+    gsRede: serieRede(s).map(v => v * 8 / 1e6),
+  };
+}
+function empurrar(s) {
+  const p = pontosGrafico(s);
+  for (const id in p) {
+    const g = SV.graf[id]; if (!g) continue;
+    g.data.labels.push(s._hora.toLocaleTimeString('pt-BR'));
+    p[id].forEach((v, i) => { if (!g.data.datasets[i]) novaSerie(g, arr(s.temps)[i] ? arr(s.temps)[i].nome : 'Série ' + i); g.data.datasets[i].data.push(v); });
+    if (g.data.labels.length > SV.pontos) { g.data.labels.shift(); g.data.datasets.forEach(d => d.data.shift()); }
+  }
+}
+const coresSerie = () => [css('--rx-acento'), css('--rx-acento2'), css('--rx-aviso'), css('--rx-ok'), css('--rx-critico')];
+function novaSerie(g, rotulo) {
+  const c = coresSerie()[g.data.datasets.length % 5];
+  g.data.datasets.push({ label: rotulo, data: Array(g.data.labels.length - 1).fill(null), borderColor: c, backgroundColor: c + '22', fill: true, tension: .35, pointRadius: 0, borderWidth: 2 });
+}
+
+function desenharSensores(s, novo) {
+  if (!q('#sTabela')) return;
+  if (novo) { empurrar(s); Object.values(SV.graf).forEach(g => g.update('none')); }
+  const temps = arr(s.temps).map(t => t.c), rede = serieRede(s);
+  q('#sSemTemp').hidden = temps.length > 0;
+  q('#gsTemp').parentElement.hidden = temps.length === 0;
+  const t = (rot, icone, numero, det) => col('col-xl-2 col-md-4 col-6', kpi(rot, icone, H(numero), det));
+  q('#sKpis').innerHTML =
+    t('Processador', 'cpu', `${Math.round(s.cpu.uso)}<small>%</small>`, `thread mais ocupada ${Math.round(Math.max(0, ...arr(s.cpu.threads)))}%`) +
+    t('Clock', 'lightning-charge', `${(s.cpu.clock / 1000).toFixed(2).replace('.', ',')}<small>GHz</small>`, `base ${ghz(D.cpu.clockBase)}`) +
+    t('Temperatura', 'thermometer-half', temps.length ? `${Math.round(Math.max(...temps))}<small>°C</small>` : '<small>não informada</small>', temps.length ? 'zona mais quente' : 'este PC não expõe sensores') +
+    t('Memória', 'memory', `${Math.round(s.mem.pct)}<small>%</small>`, `${bytes(s.mem.usada)} em uso`) +
+    t('Vídeo', 'gpu-card', s.gpu ? `${Math.round(s.gpu.total)}<small>%</small>` : '—', s.gpu ? `${bytes(s.gpu.dedicada)} dedicada` : '') +
+    t('Rede', 'arrow-down-up', `${(rede[0] * 8 / 1e6).toFixed(1).replace('.', ',')}<small>Mbps</small>`, `↑ ${(rede[1] * 8 / 1e6).toFixed(1).replace('.', ',')} Mbps`);
+  let grupo = '', linhas = '';
+  SV.ordem.forEach(k => {
+    const st = SV.stats[k], f = F[st.f];
+    if (st.g !== grupo) { grupo = st.g; linhas += `<tr class="grupo"><td colspan="5">${esc(grupo)}</td></tr>`; }
+    linhas += `<tr><td>${esc(st.n)}</td><td class="fw-bold">${f(st.cur)}</td><td class="min">${f(st.min)}</td><td class="max">${f(st.max)}</td><td>${f(st.soma / st.qtd)}</td></tr>`;
+  });
+  q('#sTabela').innerHTML = linhas;
+  q('#sAmostras').textContent = `${SV.hist.length} leituras`;
+}
+
+function statusVivo(txt, ok) { const el = q('#sStatus'); if (!el) return; el.className = 'status-vivo ' + (ok ? 'on' : 'off'); el.querySelector('span:last-child').textContent = txt; }
+
+async function cicloSensores() {
+  if (SV.encerrado) return;
+  if (!SV.pausado) {
+    try {
+      const r = await fetch('/sensores', { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      receber(await r.json());
+      statusVivo('ao vivo · atualiza a cada 2 s', true);
+    } catch { statusVivo('sem conexão com o script', false); }
+  }
+  setTimeout(cicloSensores, 2000);
+}
+
+function rSensores() {
+  if (!D.meta.aoVivo) return { html: card('Monitoramento ao vivo', 'broadcast', `
+    <p>Os sensores em tempo real (uso e clock de cada thread, temperaturas, GPU, disco, rede e bateria, com mínimo, máximo e média) funcionam quando o script roda no modo ao vivo:</p>
+    <pre class="mono p-3 rounded mb-3" style="background:var(--rx-card2)">.\\RaioX.ps1 -AoVivo</pre>
+    <p class="small text-body-secondary mb-0">O painel abre no navegador e atualiza a cada 2 segundos enquanto a janela do PowerShell estiver aberta. O servidor escuta só neste computador (127.0.0.1).</p>`) };
+  const html = `
+  <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+    <span class="status-vivo" id="sStatus"><span class="pulso"></span><span>conectando...</span></span>
+    <span class="small text-body-secondary" id="sAmostras"></span>
+    <div class="ms-auto d-flex gap-2 flex-wrap">
+      <button class="btn btn-sm btn-outline-secondary" id="sPausar"><i class="bi bi-pause-fill"></i> Pausar</button>
+      <button class="btn btn-sm btn-outline-secondary" id="sZerar"><i class="bi bi-arrow-counterclockwise"></i> Zerar mín/máx</button>
+      <button class="btn btn-sm btn-outline-secondary" id="sCsv"><i class="bi bi-filetype-csv"></i> Exportar CSV</button>
+      <button class="btn btn-sm btn-outline-danger" id="sParar"><i class="bi bi-stop-circle"></i> Encerrar</button>
+    </div>
+  </div>
+  <div class="row g-3 mb-3" id="sKpis"></div>
+  <div class="row g-3 mb-3">
+    ${col('col-xl-6', card('Uso do processador e do vídeo', 'activity', '<div class="chart-box"><canvas id="gsCpu"></canvas></div>'))}
+    ${col('col-xl-6', card('Clock efetivo do processador', 'lightning-charge', '<div class="chart-box"><canvas id="gsClock"></canvas></div>'))}
+    ${col('col-xl-6', card('Temperaturas', 'thermometer-half', '<div class="chart-box"><canvas id="gsTemp"></canvas></div><p class="small text-body-secondary mb-0 mt-2" id="sSemTemp" hidden>Este computador não informa temperaturas ao Windows. Voltagens e ventoinhas exigem driver próprio, então ficam de fora.</p>'))}
+    ${col('col-xl-6', card('Tráfego de rede', 'arrow-down-up', '<div class="chart-box"><canvas id="gsRede"></canvas></div>'))}
+  </div>
+  ${card('Todos os sensores', 'table', `<div class="table-responsive"><table class="table table-sm table-hover tab-sensores mb-0">
+    <thead><tr><th>Sensor</th><th>Atual</th><th>Mínimo</th><th>Máximo</th><th>Média</th></tr></thead><tbody id="sTabela"></tbody></table></div>`)}`;
+  return { html, depois() {
+    const linha = (id, series, fmt, y = {}) => {
+      grafico(id, { type: 'line',
+        data: { labels: [], datasets: series.map((s, i) => ({ label: s, data: [], borderColor: coresSerie()[i], backgroundColor: coresSerie()[i] + '22', fill: true, tension: .35, pointRadius: 0, borderWidth: 2 })) },
+        options: { animation: false, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' },
+          scales: { x: { display: false }, y: Object.assign({ ticks: { callback: fmt } }, y) },
+          plugins: { legend: { display: series.length !== 1, labels: { boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + (c.raw == null ? '—' : fmt(c.raw)) } } } } });
+      SV.graf[id] = graficos[graficos.length - 1];
+    };
+    linha('gsCpu', ['Processador', 'Vídeo'], v => Math.round(v) + '%', { min: 0, max: 100 });
+    linha('gsClock', ['Clock efetivo'], v => (v / 1000).toFixed(1).replace('.', ',') + ' GHz', { min: 0 });
+    linha('gsTemp', [], v => Math.round(v) + ' °C');
+    linha('gsRede', ['Download', 'Upload'], v => v.toFixed(1).replace('.', ',') + ' Mbps', { min: 0 });
+    SV.hist.slice(-SV.pontos).forEach(empurrar);
+    Object.values(SV.graf).forEach(g => g.update('none'));
+    const ultimo = SV.hist[SV.hist.length - 1];
+    if (ultimo) desenharSensores(ultimo, false);
+
+    q('#sPausar').onclick = e => { SV.pausado = !SV.pausado; e.currentTarget.innerHTML = SV.pausado ? '<i class="bi bi-play-fill"></i> Continuar' : '<i class="bi bi-pause-fill"></i> Pausar'; if (SV.pausado) statusVivo('pausado', false); };
+    q('#sZerar').onclick = () => { SV.stats = {}; SV.ordem = []; aviso('Estatísticas zeradas ✓'); };
+    q('#sCsv').onclick = () => {
+      const chaves = SV.ordem, nomes = chaves.map(k => SV.stats[k].g + ' > ' + SV.stats[k].n);
+      const linhasCsv = [['Hora', ...nomes].join(';')].concat(SV.hist.map(s => {
+        const m = {}; leituras(s).forEach(l => m[l.g + '|' + l.n] = l.v);
+        return [s._hora.toLocaleTimeString('pt-BR'), ...chaves.map(k => m[k] == null ? '' : String(Math.round(m[k] * 100) / 100).replace('.', ','))].join(';');
+      }));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + linhasCsv.join('\r\n')], { type: 'text/csv' }));
+      a.download = `RaioX-sensores-${D.meta.computador}.csv`; a.click(); URL.revokeObjectURL(a.href);
+      aviso('CSV exportado ✓');
+    };
+    q('#sParar').onclick = async () => {
+      SV.encerrado = true;
+      try { await fetch('/encerrar', { method: 'POST' }); } catch {}
+      statusVivo('monitoramento encerrado: pode fechar esta aba', false);
+    };
+  } };
+}
+
+const ABAS = [
+  { id: 'resumo', t: 'Visão geral', i: 'speedometer2', r: rResumo, n: () => D.saude.criticos + D.saude.avisos || '' },
+  { id: 'sensores', t: 'Sensores', i: 'thermometer-half', r: rSensores, n: () => D.meta.aoVivo ? 'AO VIVO' : '', vivo: true },
+  { id: 'cpu', t: 'Processador', i: 'cpu', r: rCpu },
+  { id: 'memoria', t: 'Memória', i: 'memory', r: rMemoria },
+  { id: 'placa', t: 'Placa-mãe', i: 'motherboard', r: rPlaca },
+  { id: 'video', t: 'Vídeo e telas', i: 'gpu-card', r: rVideo },
+  { id: 'discos', t: 'Armazenamento', i: 'device-ssd', r: rDiscos },
+  { id: 'rede', t: 'Rede', i: 'wifi', r: rRede },
+  { id: 'bateria', t: 'Bateria', i: 'battery-half', r: rBateria },
+  { id: 'seguranca', t: 'Segurança', i: 'shield-lock', r: rSeguranca, n: () => checksDe('Segurança').filter(c => c.Status === 'critico' || c.Status === 'aviso').length || '' },
+  { id: 'confiabilidade', t: 'Confiabilidade', i: 'graph-up-arrow', r: rConfiabilidade, n: () => arr(D.dispositivos).filter(d => d.codigo !== 22).length || '' },
+  { id: 'drivers', t: 'Drivers', i: 'puzzle', r: rDrivers, n: () => arr(D.drivers).length },
+  { id: 'sistema', t: 'Sistema', i: 'windows', r: rSistema },
+  { id: 'programas', t: 'Programas', i: 'grid-3x3-gap', r: rProgramas, n: () => arr(D.programas).length },
+];
+
+/* ---------------------------------------------------------------- navegação */
+let atual = null, feitas = {};
+function mostrar(id) {
+  const aba = ABAS.find(a => a.id === id) || ABAS[0];
+  atual = aba.id;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.aba === aba.id));
+  document.querySelectorAll('.painel').forEach(p => p.hidden = p.id !== 'p-' + aba.id);
+  if (!feitas[aba.id]) {
+    const r = aba.r();
+    q('#p-' + aba.id).innerHTML = `<h2 class="titulo"><i class="bi bi-${aba.i}"></i>${aba.t}</h2>` + r.html;
+    feitas[aba.id] = true;
+    if (r.depois) r.depois();
+  }
+  if (location.hash !== '#' + aba.id) history.replaceState(null, '', '#' + aba.id);
+  window.scrollTo({ top: 0 });
+}
+function reconstruir() { graficos.forEach(g => g.destroy()); graficos = []; SV.graf = {}; itensBusca = null; feitas = {}; document.querySelectorAll('.painel').forEach(p => p.innerHTML = ''); mostrar(atual); }
+
+q('#nav').innerHTML = ABAS.map(a => { const n = a.n ? a.n() : ''; return `<button data-aba="${a.id}"><i class="bi bi-${a.i}"></i>${a.t}${n ? `<span class="qtd${a.vivo ? ' vivo' : ''}">${n}</span>` : ''}</button>`; }).join('');
+q('#conteudo').innerHTML = ABAS.map(a => `<section class="painel" id="p-${a.id}" hidden></section>`).join('');
+q('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) mostrar(b.dataset.aba); });
+window.addEventListener('hashchange', () => mostrar(location.hash.slice(1)));
+
+/* ---------------------------------------------------------------- topo e ações */
+document.title = 'Raio-X do PC: ' + D.meta.computador;
+q('#sideVersao').textContent = 'v' + D.meta.versao;
+q('#tNome').textContent = D.meta.computador;
+q('#tMeta').textContent = [[D.placa.fabricante, D.placa.modelo].filter(Boolean).join(' '), D.meta.data, `análise em ${String(D.meta.duracao).replace('.', ',')}s`,
+  D.meta.admin ? 'administrador' : 'sem administrador'].filter(Boolean).join(' · ');
+
+function aviso(txt) { const t = q('#toast'); t.textContent = txt; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1800); }
+q('#bFiltro').onclick = e => { document.body.classList.toggle('filtro'); e.currentTarget.classList.toggle('active'); };
+q('#bCopiar').onclick = async () => {
+  try { await navigator.clipboard.writeText(D.saude.resumo); }
+  catch { const t = document.createElement('textarea'); t.value = D.saude.resumo; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  aviso('Resumo copiado ✓');
+};
+q('#bJson').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }));
+  a.download = `RaioX-${D.meta.computador}.json`; a.click(); URL.revokeObjectURL(a.href);
+  aviso('JSON exportado ✓');
+};
+function renderizarTodas() {
+  ABAS.forEach(a => { if (!feitas[a.id]) { const r = a.r(); q('#p-' + a.id).innerHTML = `<h2 class="titulo"><i class="bi bi-${a.i}"></i>${a.t}</h2>` + r.html; feitas[a.id] = true; r.depois && r.depois(); } });
+}
+q('#bPrint').onclick = () => { renderizarTodas(); setTimeout(() => window.print(), 400); };
+
+/* ---------------------------------------------------------------- busca global (Ctrl+K) */
+let itensBusca = null, fuse = null, resultados = [], selecionado = 0;
+function montarIndice() {
+  renderizarTodas();
+  const itens = [];
+  ABAS.forEach(a => {
+    const p = q('#p-' + a.id);
+    p.querySelectorAll('.spec .k').forEach(k => itens.push({ aba: a.id, abaT: a.t, titulo: k.textContent.trim(), texto: k.nextElementSibling.textContent.trim(), el: k.nextElementSibling }));
+    p.querySelectorAll('.chk').forEach(c => itens.push({ aba: a.id, abaT: a.t, titulo: (c.querySelector('.fw-semibold') || c).textContent.trim(), texto: (c.querySelector('.small') || {}).textContent || '', el: c }));
+    p.querySelectorAll('tbody tr').forEach(tr => {
+      if (tr.closest('#sTabela')) return;
+      const tds = [...tr.querySelectorAll('td')]; if (tds.length < 2) return;
+      itens.push({ aba: a.id, abaT: a.t, titulo: tds[0].textContent.trim(), texto: tds.slice(1).map(t => t.textContent.trim()).filter(Boolean).join(' · '), el: tr });
+    });
+  });
+  itensBusca = itens;
+  fuse = window.Fuse ? new Fuse(itens, { keys: [{ name: 'titulo', weight: .6 }, { name: 'texto', weight: .4 }], threshold: .34, ignoreLocation: true }) : null;
+}
+function buscar(t) {
+  t = t.trim();
+  if (!t) return [];
+  if (fuse) return fuse.search(t, { limit: 40 }).map(r => r.item);
+  const b = t.toLowerCase();
+  return itensBusca.filter(i => (i.titulo + ' ' + i.texto).toLowerCase().includes(b)).slice(0, 40);
+}
+function desenharBusca() {
+  const caixa = q('#paletaRes'), txt = q('#paletaTxt').value;
+  if (!txt.trim()) { caixa.innerHTML = '<div class="vazio-busca">Digite para buscar em todas as abas. Use ↑ ↓ e Enter.</div>'; return; }
+  if (!resultados.length) { caixa.innerHTML = '<div class="vazio-busca">Nada encontrado.</div>'; return; }
+  caixa.innerHTML = resultados.map((r, i) => `<div class="item${i === selecionado ? ' sel' : ''}" data-i="${i}"><span class="aba">${esc(r.abaT)}</span>
+    <div class="min-w-0"><div class="t">${esc(r.titulo)}</div><div class="d">${esc(r.texto)}</div></div></div>`).join('');
+  const sel = caixa.querySelector('.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function abrirBusca() {
+  if (!itensBusca) montarIndice();
+  q('#paleta').hidden = false; q('#paletaTxt').value = ''; resultados = []; selecionado = 0; desenharBusca(); q('#paletaTxt').focus();
+}
+function fecharBusca() { q('#paleta').hidden = true; }
+function irPara(r) {
+  if (!r) return;
+  fecharBusca(); mostrar(r.aba);
+  if (r.el.closest('tr') && r.el.hidden) r.el.hidden = false;
+  setTimeout(() => { r.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.el.classList.remove('destaque'); void r.el.offsetWidth; r.el.classList.add('destaque'); }, 60);
+}
+q('#bBusca').onclick = abrirBusca;
+q('#paletaTxt').addEventListener('input', e => { resultados = buscar(e.target.value); selecionado = 0; desenharBusca(); });
+q('#paletaRes').addEventListener('click', e => { const it = e.target.closest('.item'); if (it) irPara(resultados[+it.dataset.i]); });
+q('#paleta').addEventListener('click', e => { if (e.target.id === 'paleta') fecharBusca(); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); q('#paleta').hidden ? abrirBusca() : fecharBusca(); return; }
+  if (q('#paleta').hidden) return;
+  if (e.key === 'Escape') fecharBusca();
+  else if (e.key === 'ArrowDown') { e.preventDefault(); selecionado = Math.min(selecionado + 1, resultados.length - 1); desenharBusca(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); selecionado = Math.max(selecionado - 1, 0); desenharBusca(); }
+  else if (e.key === 'Enter') { e.preventDefault(); irPara(resultados[selecionado]); }
+});
+const temaSalvo = localStorage.getItem('raiox-tema');
+if (temaSalvo) document.documentElement.dataset.bsTheme = temaSalvo;
+const iconeTema = () => q('#bTema').innerHTML = `<i class="bi bi-${document.documentElement.dataset.bsTheme === 'dark' ? 'sun' : 'moon-stars'}"></i>`;
+iconeTema();
+q('#bTema').onclick = () => {
+  const novo = document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.bsTheme = novo; localStorage.setItem('raiox-tema', novo); iconeTema(); reconstruir();
+};
+
+mostrar(location.hash.slice(1) || 'resumo');
+if (D.meta.aoVivo) cicloSensores();
+</script>
+</body>
+</html>

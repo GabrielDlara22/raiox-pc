@@ -1,0 +1,67 @@
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+# Somente leitura do repositório: o workflow não precisa de mais nada
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Pester + análise (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell]   # PowerShell 7 e Windows PowerShell 5.1
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Pester e PSScriptAnalyzer
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+
+      - name: Rodar os testes
+        run: |
+          Import-Module Pester -MinimumVersion 5.5.0
+          $cfg = New-PesterConfiguration
+          $cfg.Run.Path = './tests'
+          $cfg.Run.Exit = $true
+          $cfg.Output.Verbosity = 'Detailed'
+          $cfg.TestResult.Enabled = $true
+          $cfg.TestResult.OutputPath = 'resultado-testes.xml'
+          Invoke-Pester -Configuration $cfg
+
+  raio-x:
+    name: Raio-X numa máquina limpa
+    runs-on: windows-latest
+    needs: testes
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar relatório
+        shell: powershell
+        run: .\RaioX.ps1 -Saida .\saida -SemAbrir -DiasEventos 1
+
+      - name: Conferir saída
+        shell: pwsh
+        run: |
+          $html = Get-ChildItem ./saida -Filter 'RaioX-*.html' | Select-Object -First 1
+          $json = Get-ChildItem ./saida -Filter 'RaioX-*.json' | Select-Object -First 1
+          if (-not $html -or -not $json) { throw 'Relatório não foi gerado.' }
+          $d = Get-Content $json.FullName -Raw | ConvertFrom-Json
+          "Nota da máquina do GitHub: $($d.saude.nota)/100 ($($d.saude.veredito))"
+          ./Frota.ps1 -Pasta ./saida -SemAbrir
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-exemplo
+          path: saida/*.html
+          retention-days: 14
